@@ -1,0 +1,484 @@
+From 8c244569793227ba1213cc7c1cd4ebd4fc1663bd Mon Sep 17 00:00:00 2001
+From: miao <18757758186@163.com>
+Date: Wed, 9 Dec 2026 12:29:57 +0800
+Subject: [PATCH] =?UTF-8?q?fix(chat):=20=E6=8F=90=E9=97=AE=E5=8D=A1?=
+ =?UTF-8?q?=E4=BF=9D=E7=95=99=E8=87=AA=E5=A1=AB=E3=80=81=E6=B6=88=E6=81=AF?=
+ =?UTF-8?q?=E6=98=BE=E7=A4=BA=E6=97=B6=E9=97=B4=E3=80=81=E5=90=AF=E5=8A=A8?=
+ =?UTF-8?q?=E8=BF=9B=E6=96=B0=E5=AF=B9=E8=AF=9D=E3=80=81=E9=B2=B8=E9=B1=BC?=
+ =?UTF-8?q?=E5=B2=9B=E9=9C=87=E5=8A=A8=E6=8E=A5=E6=80=BB=E5=BC=80=E5=85=B3?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- #2968 单选提问卡切换选项不再清空/收起已写的「其他回答」
+- #3073 原生聊天消息右下角显示时间(HH:mm)
+- #3212 设置→界面新增「启动进入新对话」，冷启动不接回上次会话
+- #3233 鲸鱼岛直连 HapticFeedback 震动改走「触感反馈」总开关
+---
+ app/lib/l10n/app_en.arb                       |  2 ++
+ app/lib/l10n/app_zh.arb                       |  2 ++
+ app/lib/l10n/gen/app_localizations.dart       | 12 +++++++
+ app/lib/l10n/gen/app_localizations_en.dart    |  7 ++++
+ app/lib/l10n/gen/app_localizations_zh.dart    |  6 ++++
+ app/lib/l10n/parts/hub_en.arb                 |  2 ++
+ app/lib/l10n/parts/hub_zh.arb                 |  2 ++
+ app/lib/state/sessions_state.dart             |  3 ++
+ app/lib/state/settings_state.dart             | 16 +++++++++
+ app/lib/ui/chat/chat_list.dart                | 29 ++++++++++++++--
+ app/lib/ui/chat/widgets/question_card.dart    |  8 ++---
+ app/lib/ui/settings/interface_page.dart       |  6 ++++
+ .../whale_island_stage_sheet.dart             | 22 ++++++++-----
+ app/test/chat/message_time_test.dart          | 24 ++++++++++++++
+ app/test/chat/question_card_draft_test.dart   | 30 +++++++++++++++++
+ .../state/open_new_chat_on_launch_test.dart   | 33 +++++++++++++++++++
+ 16 files changed, 189 insertions(+), 15 deletions(-)
+ create mode 100644 app/test/chat/message_time_test.dart
+ create mode 100644 app/test/state/open_new_chat_on_launch_test.dart
+
+diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
+index 626c2b8..1fd2b83 100644
+--- a/app/lib/l10n/app_en.arb
++++ b/app/lib/l10n/app_en.arb
+@@ -3517,6 +3517,8 @@
+   "hubPermissionPhoneConfirm": "Phone control confirmation",
+   "hubHardwareEnterSends": "Send with hardware Enter",
+   "hubHardwareEnterSendsHint": "When on, Shift+Enter inserts a new line. The on-screen keyboard keeps newlines; Ctrl/⌘+Enter always sends.",
++  "hubOpenNewChatOnLaunch": "Open a new chat on launch",
++  "hubOpenNewChatOnLaunchHint": "Start on a fresh chat instead of reopening the conversation you last had open.",
+   "hubQuickPanel": "Swipe-left shortcuts",
+   "hubQuickPanelSwipe": "Open with a left swipe",
+   "hubQuickPanelSwipeHint": "Swipe right to left over the chat. Code blocks, tables and other content that scrolls sideways aren’t affected.",
+diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
+index 2a19997..16fbe09 100644
+--- a/app/lib/l10n/app_zh.arb
++++ b/app/lib/l10n/app_zh.arb
+@@ -6814,6 +6814,8 @@
+   "hubPermissionPhoneConfirm": "手机操控确认",
+   "hubHardwareEnterSends": "外接键盘按 Enter 发送",
+   "hubHardwareEnterSendsHint": "开启后，Shift+Enter 换行。屏幕键盘仍换行；Ctrl/⌘+Enter 始终可发送。",
++  "hubOpenNewChatOnLaunch": "启动进入新对话",
++  "hubOpenNewChatOnLaunchHint": "打开 App 时直接进新对话，不接回上次关掉时的那段会话。",
+   "hubQuickPanel": "左滑快捷入口",
+   "hubQuickPanelSwipe": "左滑打开",
+   "hubQuickPanelSwipeHint": "在对话里从右向左滑。代码块、表格这些能横向滚动的内容不受影响。",
+diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
+index 5457fdc..32e987c 100644
+--- a/app/lib/l10n/gen/app_localizations.dart
++++ b/app/lib/l10n/gen/app_localizations.dart
+@@ -21216,6 +21216,18 @@ abstract class L10n {
+   /// **'开启后，Shift+Enter 换行。屏幕键盘仍换行；Ctrl/⌘+Enter 始终可发送。'**
+   String get hubHardwareEnterSendsHint;
+ 
++  /// No description provided for @hubOpenNewChatOnLaunch.
++  ///
++  /// In zh, this message translates to:
++  /// **'启动进入新对话'**
++  String get hubOpenNewChatOnLaunch;
++
++  /// No description provided for @hubOpenNewChatOnLaunchHint.
++  ///
++  /// In zh, this message translates to:
++  /// **'打开 App 时直接进新对话，不接回上次关掉时的那段会话。'**
++  String get hubOpenNewChatOnLaunchHint;
++
+   /// No description provided for @hubQuickPanel.
+   ///
+   /// In zh, this message translates to:
+diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
+index 09cc1f4..91a401f 100644
+--- a/app/lib/l10n/gen/app_localizations_en.dart
++++ b/app/lib/l10n/gen/app_localizations_en.dart
+@@ -12073,6 +12073,13 @@ class L10nEn extends L10n {
+   String get hubHardwareEnterSendsHint =>
+       'When on, Shift+Enter inserts a new line. The on-screen keyboard keeps newlines; Ctrl/⌘+Enter always sends.';
+ 
++  @override
++  String get hubOpenNewChatOnLaunch => 'Open a new chat on launch';
++
++  @override
++  String get hubOpenNewChatOnLaunchHint =>
++      'Start on a fresh chat instead of reopening the conversation you last had open.';
++
+   @override
+   String get hubQuickPanel => 'Swipe-left shortcuts';
+ 
+diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
+index 26f0574..29418fd 100644
+--- a/app/lib/l10n/gen/app_localizations_zh.dart
++++ b/app/lib/l10n/gen/app_localizations_zh.dart
+@@ -11431,6 +11431,12 @@ class L10nZh extends L10n {
+   @override
+   String get hubHardwareEnterSendsHint => '开启后，Shift+Enter 换行。屏幕键盘仍换行；Ctrl/⌘+Enter 始终可发送。';
+ 
++  @override
++  String get hubOpenNewChatOnLaunch => '启动进入新对话';
++
++  @override
++  String get hubOpenNewChatOnLaunchHint => '打开 App 时直接进新对话，不接回上次关掉时的那段会话。';
++
+   @override
+   String get hubQuickPanel => '左滑快捷入口';
+ 
+diff --git a/app/lib/l10n/parts/hub_en.arb b/app/lib/l10n/parts/hub_en.arb
+index 20dde04..f043df4 100644
+--- a/app/lib/l10n/parts/hub_en.arb
++++ b/app/lib/l10n/parts/hub_en.arb
+@@ -181,6 +181,8 @@
+   "hubPermissionPhoneConfirm": "Phone control confirmation",
+   "hubHardwareEnterSends": "Send with hardware Enter",
+   "hubHardwareEnterSendsHint": "When on, Shift+Enter inserts a new line. The on-screen keyboard keeps newlines; Ctrl/⌘+Enter always sends.",
++  "hubOpenNewChatOnLaunch": "Open a new chat on launch",
++  "hubOpenNewChatOnLaunchHint": "Start on a fresh chat instead of reopening the conversation you last had open.",
+   "hubQuickPanel": "Swipe-left shortcuts",
+   "hubQuickPanelSwipe": "Open with a left swipe",
+   "hubQuickPanelSwipeHint": "Swipe right to left over the chat. Code blocks, tables and other content that scrolls sideways aren’t affected.",
+diff --git a/app/lib/l10n/parts/hub_zh.arb b/app/lib/l10n/parts/hub_zh.arb
+index ce60727..9e6de62 100644
+--- a/app/lib/l10n/parts/hub_zh.arb
++++ b/app/lib/l10n/parts/hub_zh.arb
+@@ -336,6 +336,8 @@
+   "hubPermissionPhoneConfirm": "手机操控确认",
+   "hubHardwareEnterSends": "外接键盘按 Enter 发送",
+   "hubHardwareEnterSendsHint": "开启后，Shift+Enter 换行。屏幕键盘仍换行；Ctrl/⌘+Enter 始终可发送。",
++  "hubOpenNewChatOnLaunch": "启动进入新对话",
++  "hubOpenNewChatOnLaunchHint": "打开 App 时直接进新对话，不接回上次关掉时的那段会话。",
+   "hubQuickPanel": "左滑快捷入口",
+   "hubQuickPanelSwipe": "左滑打开",
+   "hubQuickPanelSwipeHint": "在对话里从右向左滑。代码块、表格这些能横向滚动的内容不受影响。",
+diff --git a/app/lib/state/sessions_state.dart b/app/lib/state/sessions_state.dart
+index 94758c2..6e82ab7 100644
+--- a/app/lib/state/sessions_state.dart
++++ b/app/lib/state/sessions_state.dart
+@@ -956,6 +956,9 @@ class CurrentSessionController extends Notifier<String?> {
+     try {
+       final prefs = await SharedPreferences.getInstance();
+       if (!owner.mounted || _touched || state != null) return;
++      // 设置里开了「启动进入新对话」:冷启动不接回上次关掉时的那段会话。
++      // 键名与 SettingsController._openNewChatKey 保持一致。
++      if (prefs.getBool('open_new_chat_on_launch') == true) return;
+       final raw = prefs.getString(_selectionKey);
+       final legacy = prefs.getString(_key);
+       if (raw == null && legacy == null) return;
+diff --git a/app/lib/state/settings_state.dart b/app/lib/state/settings_state.dart
+index 1338ea9..33aca23 100644
+--- a/app/lib/state/settings_state.dart
++++ b/app/lib/state/settings_state.dart
+@@ -23,6 +23,7 @@ class AppSettings {
+     this.webPhoneLayout = true,
+     this.chatSuggestions = true,
+     this.hardwareEnterSends = false,
++    this.openNewChatOnLaunch = false,
+     this.chatTextScale = 1.0,
+     this.foldCompletedTurns = true,
+     this.visualReplies = true,
+@@ -60,6 +61,9 @@ class AppSettings {
+   /// Hardware Enter sends; Shift+Enter and the software keyboard still insert newlines.
+   final bool hardwareEnterSends;
+ 
++  /// 打开 App 时直接进「新对话」,不接回上次关掉时的那段会话。
++  final bool openNewChatOnLaunch;
++
+   /// Size of chat content relative to the system setting (header and
+   /// composer keep theirs). One of [chatTextScales].
+   final double chatTextScale;
+@@ -98,6 +102,7 @@ class AppSettings {
+     bool? webPhoneLayout,
+     bool? chatSuggestions,
+     bool? hardwareEnterSends,
++    bool? openNewChatOnLaunch,
+     double? chatTextScale,
+     bool? foldCompletedTurns,
+     bool? visualReplies,
+@@ -115,6 +120,7 @@ class AppSettings {
+     webPhoneLayout: webPhoneLayout ?? this.webPhoneLayout,
+     chatSuggestions: chatSuggestions ?? this.chatSuggestions,
+     hardwareEnterSends: hardwareEnterSends ?? this.hardwareEnterSends,
++    openNewChatOnLaunch: openNewChatOnLaunch ?? this.openNewChatOnLaunch,
+     chatTextScale: chatTextScale ?? this.chatTextScale,
+     foldCompletedTurns: foldCompletedTurns ?? this.foldCompletedTurns,
+     visualReplies: visualReplies ?? this.visualReplies,
+@@ -142,6 +148,7 @@ class SettingsController extends Notifier<AppSettings> {
+   static const _webPhoneLayoutKey = 'web_phone_layout';
+   static const _chatSuggestionsKey = 'chat_suggestions';
+   static const _hardwareEnterKey = 'hardware_enter_sends';
++  static const _openNewChatKey = 'open_new_chat_on_launch';
+   static const _chatTextScaleKey = 'chat_text_scale';
+   static const _foldTurnsKey = 'fold_completed_turns';
+   static const _visualRepliesKey = 'visual_replies';
+@@ -213,6 +220,7 @@ class SettingsController extends Notifier<AppSettings> {
+       webPhoneLayout: prefs?.getBool(_webPhoneLayoutKey) ?? true,
+       chatSuggestions: prefs?.getBool(_chatSuggestionsKey) ?? true,
+       hardwareEnterSends: prefs?.getBool(_hardwareEnterKey) ?? false,
++      openNewChatOnLaunch: prefs?.getBool(_openNewChatKey) ?? false,
+       chatTextScale: _knownScale(prefs?.getDouble(_chatTextScaleKey)),
+       foldCompletedTurns: prefs?.getBool(_foldTurnsKey) ?? true,
+       visualReplies: prefs?.getBool(_visualRepliesKey) ?? true,
+@@ -336,6 +344,14 @@ class SettingsController extends Notifier<AppSettings> {
+     await prefs.setBool(_hardwareEnterKey, value);
+   }
+ 
++  Future<void> setOpenNewChatOnLaunch(bool value) async {
++    await _loaded;
++    if (!ref.mounted) return;
++    state = state.copyWith(openNewChatOnLaunch: value);
++    final prefs = await SharedPreferences.getInstance();
++    await prefs.setBool(_openNewChatKey, value);
++  }
++
+   Future<void> setChatSuggestions(bool value) async {
+     await _loaded;
+     if (!ref.mounted) return;
+diff --git a/app/lib/ui/chat/chat_list.dart b/app/lib/ui/chat/chat_list.dart
+index 687ccfc..f50488c 100644
+--- a/app/lib/ui/chat/chat_list.dart
++++ b/app/lib/ui/chat/chat_list.dart
+@@ -1880,9 +1880,9 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
+   Widget _rowContent(ChatRow row) {
+     return switch (row) {
+       UserRow(:final item) when dshUiReplyChip(item.text) != null => DshUiReplyChip(label: dshUiReplyChip(item.text)!),
+-      UserRow(:final item) => _userBubble(item),
++      UserRow(:final item) => _withTime(item.time, _userBubble(item)),
+       PendingRow(:final prompt) => _pendingBubble(prompt),
+-      AssistantRow(:final item, :final showActions, :final footnote) => _reply(item, showActions, footnote),
++      AssistantRow(:final item, :final showActions, :final footnote) => _withTime(item.time, _reply(item, showActions, footnote)),
+       TurnFootnoteRow(:final trace) => Bleed(
+         horizontal: 8,
+         child: Align(alignment: Alignment.centerLeft, child: _footnote(trace)),
+@@ -1920,6 +1920,31 @@ class _ChatListState extends ConsumerState<ChatList> with SingleTickerProviderSt
+       ),
+     };
+   }
++
++  /// 消息右下角的时间(HH:mm,像 Telegram/微信),往上翻找消息时有个定位。
++  /// 流式草稿还没有时间就不画。
++  Widget _withTime(DateTime? time, Widget child) {
++    if (time == null) return child;
++    final theme = Theme.of(context);
++    final muted = theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7);
++    final label = '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        child,
++        Align(
++          alignment: AlignmentDirectional.centerEnd,
++          child: Padding(
++            padding: const EdgeInsets.only(top: 2, right: 2),
++            child: Text(
++              label,
++              style: theme.textTheme.labelSmall?.copyWith(color: muted, height: 1.2),
++            ),
++          ),
++        ),
++      ],
++    );
++  }
+ }
+ 
+ // A retry normally puts its switcher below the reply. Edits put it below
+diff --git a/app/lib/ui/chat/widgets/question_card.dart b/app/lib/ui/chat/widgets/question_card.dart
+index feabce2..611637c 100644
+--- a/app/lib/ui/chat/widgets/question_card.dart
++++ b/app/lib/ui/chat/widgets/question_card.dart
+@@ -93,11 +93,9 @@ class _QuestionCardState extends State<QuestionCard> {
+         picked
+           ..clear()
+           ..add(option);
+-        // 单选题点了选项就收起自填,避免两份答案互相打架。
+-        if (widget.request.questions[q].options.isNotEmpty) {
+-          _custom[q].clear();
+-          _customOpen[q] = false;
+-        }
++        // 单选点了选项,过去会把已写好的「其他回答」清掉并收起;可是顺序反过来
++        // (先选选项再写自填)却会一起提交。这里不再删用户已经打下的字,也不强收
++        // 自填——最多就是选项和自填一起提交,与反过来的顺序一致。
+       }
+     });
+     _saveDraft();
+diff --git a/app/lib/ui/settings/interface_page.dart b/app/lib/ui/settings/interface_page.dart
+index 9abb0ac..0f49bfc 100644
+--- a/app/lib/ui/settings/interface_page.dart
++++ b/app/lib/ui/settings/interface_page.dart
+@@ -131,6 +131,12 @@ class InterfacePage extends ConsumerWidget {
+               value: settings.hardwareEnterSends,
+               onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setHardwareEnterSends(v)),
+             ),
++            SettingsSwitchTile(
++              title: l10n.hubOpenNewChatOnLaunch,
++              subtitle: l10n.hubOpenNewChatOnLaunchHint,
++              value: settings.openNewChatOnLaunch,
++              onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setOpenNewChatOnLaunch(v)),
++            ),
+           ],
+         ),
+         ValueListenableBuilder(
+diff --git a/app/lib/ui/whale_island/whale_island_stage_sheet.dart b/app/lib/ui/whale_island/whale_island_stage_sheet.dart
+index 1ee74d5..a84da7d 100644
+--- a/app/lib/ui/whale_island/whale_island_stage_sheet.dart
++++ b/app/lib/ui/whale_island/whale_island_stage_sheet.dart
+@@ -385,21 +385,21 @@ class _WhaleIslandStageSheetState extends ConsumerState<WhaleIslandStageSheet> w
+     switch (name) {
+       case 'whale_pet':
+         if (combo >= 3) {
+-          unawaited(HapticFeedback.mediumImpact());
++          _directHaptic(HapticFeedback.mediumImpact);
+           Feel.moment(Haptic.launch);
+         } else {
+-          unawaited(HapticFeedback.lightImpact());
++          _directHaptic(HapticFeedback.lightImpact);
+         }
+       case 'letter_open':
+-        unawaited(HapticFeedback.selectionClick());
++        _directHaptic(HapticFeedback.selectionClick);
+       case 'vinyl_toggle':
+-        unawaited(HapticFeedback.selectionClick());
++        _directHaptic(HapticFeedback.selectionClick);
+         Feel.tick();
+       case 'fireplace_stoke':
+-        unawaited(HapticFeedback.lightImpact());
++        _directHaptic(HapticFeedback.lightImpact);
+         Feel.tap();
+       case 'lamp_toggle':
+-        unawaited(HapticFeedback.selectionClick());
++        _directHaptic(HapticFeedback.selectionClick);
+         Feel.tick();
+       case 'star_unlocked':
+         unawaited(_playUnlockHaptics());
+@@ -408,6 +408,12 @@ class _WhaleIslandStageSheetState extends ConsumerState<WhaleIslandStageSheet> w
+     }
+   }
+ 
++  /// 鲸鱼岛这几下直接调用 Flutter 的 HapticFeedback,早于全局「触感反馈」开关;
++  /// 这里统一按 [Feel.prefs] 的 haptics 放行,关掉时不再震。
++  void _directHaptic(Future<void> Function() fire) {
++    if (Feel.prefs.value.haptics && !_inFlutterTest) unawaited(fire());
++  }
++
+   Future<void> _playUnlockHaptics() async {
+     // Deduplicate when `playStarUnlockFx()` and the engine's `star_unlocked` bridge
+     // echo arrive together during the same unlock ceremony.
+@@ -416,11 +422,11 @@ class _WhaleIslandStageSheetState extends ConsumerState<WhaleIslandStageSheet> w
+       return;
+     }
+     _lastUnlockHapticAt = now;
+-    unawaited(HapticFeedback.mediumImpact());
++    _directHaptic(HapticFeedback.mediumImpact);
+     Feel.moment(Haptic.launch, Cue.done);
+     if (_inFlutterTest) return;
+     await Future<void>.delayed(const Duration(milliseconds: 110));
+-    if (mounted) unawaited(HapticFeedback.lightImpact());
++    if (mounted) _directHaptic(HapticFeedback.lightImpact);
+   }
+ 
+   void _selectMood(WhaleIslandMood mood) {
+diff --git a/app/test/chat/message_time_test.dart b/app/test/chat/message_time_test.dart
+new file mode 100644
+index 0000000..5535961
+--- /dev/null
++++ b/app/test/chat/message_time_test.dart
+@@ -0,0 +1,24 @@
++import 'package:dsh_app/state/chat_state.dart';
++import 'package:dsh_app/ui/chat/chat_screen.dart';
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++import 'support/harness.dart';
++
++/// #3073 消息气泡显示时间:用户消息和助手回复右下角各带自己的时间。
++void main() {
++  setUpAll(loadTestFonts);
++
++  testWidgets('user and assistant messages each show their own time', (tester) async {
++    final items = <ChatItem>[
++      UserChatItem(seq: 1, time: DateTime(2026, 10, 23, 14, 30), text: '你好', images: const [], files: const []),
++      AssistantChatItem(id: 'a2', seq: 2, time: DateTime(2026, 10, 23, 14, 31), text: '在的，什么事？', reasoning: ''),
++    ];
++    final harness = ChatHarness(session: 's1', states: {'s1': ChatState(items: items, loading: false)});
++    usePhoneView(tester);
++    await tester.pumpWidget(testApp(const ChatScreen(), overrides: harness.overrides));
++    await pumpFrames(tester, 6);
++    expect(find.text('14:30'), findsWidgets);
++    expect(find.text('14:31'), findsWidgets);
++  });
++}
+diff --git a/app/test/chat/question_card_draft_test.dart b/app/test/chat/question_card_draft_test.dart
+index c5be892..c99244d 100644
+--- a/app/test/chat/question_card_draft_test.dart
++++ b/app/test/chat/question_card_draft_test.dart
+@@ -89,4 +89,34 @@ void main() {
+     expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+     semantics.dispose();
+   });
++
++  // #2968:先在「其他回答」写好,再点选项——过去会把刚写的字清掉并收起。
++  testWidgets('custom answer written first survives tapping an option afterwards', (tester) async {
++    usePhoneView(tester);
++    List<QuestionAnswer>? answers;
++    await tester.pumpWidget(
++      testApp(
++        Scaffold(
++          body: QuestionCard(
++            request: request,
++            onAnswer: (_, value) async {
++              answers = value;
++            },
++          ),
++        ),
++      ),
++    );
++    await tester.tap(find.text('其他回答'));
++    await pumpFrames(tester, 4);
++    await tester.enterText(find.byType(TextField), '我自己的答案');
++    await tester.tap(find.text('PostgreSQL'));
++    await pumpFrames(tester, 2);
++    // 文字还在,输入框也没被收起。
++    expect(find.byType(TextField), findsOneWidget);
++    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '我自己的答案');
++    await tester.tap(find.text('提交'));
++    await tester.pump();
++    expect(answers!.single.selected, ['PostgreSQL']);
++    expect(answers!.single.custom, '我自己的答案');
++  });
+ }
+diff --git a/app/test/state/open_new_chat_on_launch_test.dart b/app/test/state/open_new_chat_on_launch_test.dart
+new file mode 100644
+index 0000000..86f8ef7
+--- /dev/null
++++ b/app/test/state/open_new_chat_on_launch_test.dart
+@@ -0,0 +1,33 @@
++import 'package:dsh_app/state/sessions_state.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++/// #3212 启动进入新对话:冷启动不接回上次的会话。
++Future<void> _settle() async {
++  for (var i = 0; i < 8; i++) {
++    await Future<void>.delayed(Duration.zero);
++  }
++}
++
++void main() {
++  TestWidgetsFlutterBinding.ensureInitialized();
++
++  test('restores the last session by default', () async {
++    SharedPreferences.setMockInitialValues({'last_session_id': 's1'});
++    final container = ProviderContainer();
++    addTearDown(container.dispose);
++    container.read(currentSessionProvider);
++    await _settle();
++    expect(container.read(currentSessionProvider), 's1');
++  });
++
++  test('open-new-chat-on-launch leaves a new chat instead of restoring', () async {
++    SharedPreferences.setMockInitialValues({'last_session_id': 's1', 'open_new_chat_on_launch': true});
++    final container = ProviderContainer();
++    addTearDown(container.dispose);
++    container.read(currentSessionProvider);
++    await _settle();
++    expect(container.read(currentSessionProvider), isNull);
++  });
++}
+-- 
+2.55.0.windows.5
+
