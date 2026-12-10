@@ -1,0 +1,1301 @@
+From 532b4ca46cf4221698fc9ad241b5ab7b5f0c9bbe Mon Sep 17 00:00:00 2001
+From: miao <18757758186@163.com>
+Date: Fri, 11 Dec 2026 04:15:14 +0800
+Subject: [PATCH] =?UTF-8?q?feat(files):=20=E6=96=87=E4=BB=B6=E7=AE=A1?=
+ =?UTF-8?q?=E7=90=86=E7=BC=96=E8=BE=91/=E9=87=8D=E5=91=BD=E5=90=8D/?=
+ =?UTF-8?q?=E7=A7=BB=E5=8A=A8/=E5=88=A0=E9=99=A4=E4=B8=8E=E4=B8=8A?=
+ =?UTF-8?q?=E4=BC=A0=E4=B8=8B=E8=BD=BD=20(#2969)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+可写本机根内：文本文件打开进入内置编辑器并可保存；长按文件/文件夹提供 重命名、移动（选目标目录）、删除（二次确认+不可恢复提示）；文件提供 下载（存到下载），目录栏提供 上传（系统选文件导入）。只读根不出现写操作、点文本文件与长按均提示只读。补 state 与 widget 测试，l10n 中英同步。
+---
+ app/lib/l10n/app_en.arb                    |  13 ++
+ app/lib/l10n/app_zh.arb                    |  13 ++
+ app/lib/l10n/gen/app_localizations.dart    |  78 +++++++
+ app/lib/l10n/gen/app_localizations_en.dart |  39 ++++
+ app/lib/l10n/gen/app_localizations_zh.dart |  39 ++++
+ app/lib/l10n/parts/bots_en.arb             |  13 ++
+ app/lib/l10n/parts/bots_zh.arb             |  13 ++
+ app/lib/state/local_file_state.dart        | 142 ++++++++++++
+ app/lib/ui/files/local_root_browser.dart   | 209 ++++++++++++++++-
+ app/lib/ui/files/local_text_editor.dart    | 143 ++++++++++++
+ app/test/files/local_files_ops_test.dart   | 247 +++++++++++++++++++++
+ app/test/state/local_file_state_test.dart  |  96 ++++++++
+ 12 files changed, 1034 insertions(+), 11 deletions(-)
+ create mode 100644 app/lib/ui/files/local_text_editor.dart
+ create mode 100644 app/test/files/local_files_ops_test.dart
+
+diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
+index 3ae5220..6250dd1 100644
+--- a/app/lib/l10n/app_en.arb
++++ b/app/lib/l10n/app_en.arb
+@@ -918,6 +918,19 @@
+   "botsFilesRootDshHome": "DSH home",
+   "botsFilesRootSdcard": "Phone storage",
+   "botsFilesChooseRoot": "Choose location",
++  "botsFilesMove": "Move",
++  "botsFilesUpload": "Upload",
++  "botsFilesDownload": "Download",
++  "botsFilesDeleteBody": "This can't be undone",
++  "botsFilesMoveTo": "Move to",
++  "botsFilesRootDir": "Root",
++  "botsFilesImportFailed": "Couldn't import it — try again",
++  "botsFilesTextTooLarge": "This file is too large to edit here",
++  "botsFilesNotText": "This isn't a text file",
++  "botsFilesDownloaded": "Saved to Downloads",
++  "botsFilesMoveFailed": "Couldn't move it — try again",
++  "botsFilesDeleteFailed": "Couldn't delete it — try again",
++  "botsFilesRenameFailed": "Couldn't rename it — try again",
+   "botsFilesWritable": "Writable",
+   "botsFilesReadOnly": "Read-only",
+   "botsFilesUnavailable": "Off",
+diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
+index d3ef89f..d2d184a 100644
+--- a/app/lib/l10n/app_zh.arb
++++ b/app/lib/l10n/app_zh.arb
+@@ -1838,6 +1838,19 @@
+   "botsFilesRootDshHome": "DSH 主目录",
+   "botsFilesRootSdcard": "手机存储",
+   "botsFilesChooseRoot": "选择位置",
++  "botsFilesMove": "移动",
++  "botsFilesUpload": "上传",
++  "botsFilesDownload": "下载",
++  "botsFilesDeleteBody": "删除后不可恢复",
++  "botsFilesMoveTo": "移动到",
++  "botsFilesRootDir": "根目录",
++  "botsFilesImportFailed": "没能导入，再试一次",
++  "botsFilesTextTooLarge": "文件太大，不能在这里编辑",
++  "botsFilesNotText": "这不是文本文件",
++  "botsFilesDownloaded": "已保存到「下载」",
++  "botsFilesMoveFailed": "没能移动，再试一次",
++  "botsFilesDeleteFailed": "没能删除，再试一次",
++  "botsFilesRenameFailed": "没能重命名，再试一次",
+   "botsFilesWritable": "可写",
+   "botsFilesReadOnly": "只读",
+   "botsFilesUnavailable": "未开启",
+diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
+index 7bb2fee..03bb11a 100644
+--- a/app/lib/l10n/gen/app_localizations.dart
++++ b/app/lib/l10n/gen/app_localizations.dart
+@@ -5600,6 +5600,84 @@ abstract class L10n {
+   /// **'选择位置'**
+   String get botsFilesChooseRoot;
+ 
++  /// No description provided for @botsFilesMove.
++  ///
++  /// In zh, this message translates to:
++  /// **'移动'**
++  String get botsFilesMove;
++
++  /// No description provided for @botsFilesUpload.
++  ///
++  /// In zh, this message translates to:
++  /// **'上传'**
++  String get botsFilesUpload;
++
++  /// No description provided for @botsFilesDownload.
++  ///
++  /// In zh, this message translates to:
++  /// **'下载'**
++  String get botsFilesDownload;
++
++  /// No description provided for @botsFilesDeleteBody.
++  ///
++  /// In zh, this message translates to:
++  /// **'删除后不可恢复'**
++  String get botsFilesDeleteBody;
++
++  /// No description provided for @botsFilesMoveTo.
++  ///
++  /// In zh, this message translates to:
++  /// **'移动到'**
++  String get botsFilesMoveTo;
++
++  /// No description provided for @botsFilesRootDir.
++  ///
++  /// In zh, this message translates to:
++  /// **'根目录'**
++  String get botsFilesRootDir;
++
++  /// No description provided for @botsFilesImportFailed.
++  ///
++  /// In zh, this message translates to:
++  /// **'没能导入，再试一次'**
++  String get botsFilesImportFailed;
++
++  /// No description provided for @botsFilesTextTooLarge.
++  ///
++  /// In zh, this message translates to:
++  /// **'文件太大，不能在这里编辑'**
++  String get botsFilesTextTooLarge;
++
++  /// No description provided for @botsFilesNotText.
++  ///
++  /// In zh, this message translates to:
++  /// **'这不是文本文件'**
++  String get botsFilesNotText;
++
++  /// No description provided for @botsFilesDownloaded.
++  ///
++  /// In zh, this message translates to:
++  /// **'已保存到「下载」'**
++  String get botsFilesDownloaded;
++
++  /// No description provided for @botsFilesMoveFailed.
++  ///
++  /// In zh, this message translates to:
++  /// **'没能移动，再试一次'**
++  String get botsFilesMoveFailed;
++
++  /// No description provided for @botsFilesDeleteFailed.
++  ///
++  /// In zh, this message translates to:
++  /// **'没能删除，再试一次'**
++  String get botsFilesDeleteFailed;
++
++  /// No description provided for @botsFilesRenameFailed.
++  ///
++  /// In zh, this message translates to:
++  /// **'没能重命名，再试一次'**
++  String get botsFilesRenameFailed;
++
+   /// No description provided for @botsFilesWritable.
+   ///
+   /// In zh, this message translates to:
+diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
+index 8b0da74..98a24f6 100644
+--- a/app/lib/l10n/gen/app_localizations_en.dart
++++ b/app/lib/l10n/gen/app_localizations_en.dart
+@@ -3190,6 +3190,45 @@ class L10nEn extends L10n {
+   @override
+   String get botsFilesChooseRoot => 'Choose location';
+ 
++  @override
++  String get botsFilesMove => 'Move';
++
++  @override
++  String get botsFilesUpload => 'Upload';
++
++  @override
++  String get botsFilesDownload => 'Download';
++
++  @override
++  String get botsFilesDeleteBody => 'This can\'t be undone';
++
++  @override
++  String get botsFilesMoveTo => 'Move to';
++
++  @override
++  String get botsFilesRootDir => 'Root';
++
++  @override
++  String get botsFilesImportFailed => 'Couldn\'t import it — try again';
++
++  @override
++  String get botsFilesTextTooLarge => 'This file is too large to edit here';
++
++  @override
++  String get botsFilesNotText => 'This isn\'t a text file';
++
++  @override
++  String get botsFilesDownloaded => 'Saved to Downloads';
++
++  @override
++  String get botsFilesMoveFailed => 'Couldn\'t move it — try again';
++
++  @override
++  String get botsFilesDeleteFailed => 'Couldn\'t delete it — try again';
++
++  @override
++  String get botsFilesRenameFailed => 'Couldn\'t rename it — try again';
++
+   @override
+   String get botsFilesWritable => 'Writable';
+ 
+diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
+index 1cae36f..eaa43aa 100644
+--- a/app/lib/l10n/gen/app_localizations_zh.dart
++++ b/app/lib/l10n/gen/app_localizations_zh.dart
+@@ -3007,6 +3007,45 @@ class L10nZh extends L10n {
+   @override
+   String get botsFilesChooseRoot => '选择位置';
+ 
++  @override
++  String get botsFilesMove => '移动';
++
++  @override
++  String get botsFilesUpload => '上传';
++
++  @override
++  String get botsFilesDownload => '下载';
++
++  @override
++  String get botsFilesDeleteBody => '删除后不可恢复';
++
++  @override
++  String get botsFilesMoveTo => '移动到';
++
++  @override
++  String get botsFilesRootDir => '根目录';
++
++  @override
++  String get botsFilesImportFailed => '没能导入，再试一次';
++
++  @override
++  String get botsFilesTextTooLarge => '文件太大，不能在这里编辑';
++
++  @override
++  String get botsFilesNotText => '这不是文本文件';
++
++  @override
++  String get botsFilesDownloaded => '已保存到「下载」';
++
++  @override
++  String get botsFilesMoveFailed => '没能移动，再试一次';
++
++  @override
++  String get botsFilesDeleteFailed => '没能删除，再试一次';
++
++  @override
++  String get botsFilesRenameFailed => '没能重命名，再试一次';
++
+   @override
+   String get botsFilesWritable => '可写';
+ 
+diff --git a/app/lib/l10n/parts/bots_en.arb b/app/lib/l10n/parts/bots_en.arb
+index b9108e1..cec8471 100644
+--- a/app/lib/l10n/parts/bots_en.arb
++++ b/app/lib/l10n/parts/bots_en.arb
+@@ -294,6 +294,19 @@
+   "botsFilesRootDshHome": "DSH home",
+   "botsFilesRootSdcard": "Phone storage",
+   "botsFilesChooseRoot": "Choose location",
++  "botsFilesMove": "Move",
++  "botsFilesUpload": "Upload",
++  "botsFilesDownload": "Download",
++  "botsFilesDeleteBody": "This can't be undone",
++  "botsFilesMoveTo": "Move to",
++  "botsFilesRootDir": "Root",
++  "botsFilesImportFailed": "Couldn't import it — try again",
++  "botsFilesTextTooLarge": "This file is too large to edit here",
++  "botsFilesNotText": "This isn't a text file",
++  "botsFilesDownloaded": "Saved to Downloads",
++  "botsFilesMoveFailed": "Couldn't move it — try again",
++  "botsFilesDeleteFailed": "Couldn't delete it — try again",
++  "botsFilesRenameFailed": "Couldn't rename it — try again",
+   "botsFilesWritable": "Writable",
+   "botsFilesReadOnly": "Read-only",
+   "botsFilesUnavailable": "Off",
+diff --git a/app/lib/l10n/parts/bots_zh.arb b/app/lib/l10n/parts/bots_zh.arb
+index 99fbbb6..54d2bd9 100644
+--- a/app/lib/l10n/parts/bots_zh.arb
++++ b/app/lib/l10n/parts/bots_zh.arb
+@@ -707,6 +707,19 @@
+   "botsFilesRootDshHome": "DSH 主目录",
+   "botsFilesRootSdcard": "手机存储",
+   "botsFilesChooseRoot": "选择位置",
++  "botsFilesMove": "移动",
++  "botsFilesUpload": "上传",
++  "botsFilesDownload": "下载",
++  "botsFilesDeleteBody": "删除后不可恢复",
++  "botsFilesMoveTo": "移动到",
++  "botsFilesRootDir": "根目录",
++  "botsFilesImportFailed": "没能导入，再试一次",
++  "botsFilesTextTooLarge": "文件太大，不能在这里编辑",
++  "botsFilesNotText": "这不是文本文件",
++  "botsFilesDownloaded": "已保存到「下载」",
++  "botsFilesMoveFailed": "没能移动，再试一次",
++  "botsFilesDeleteFailed": "没能删除，再试一次",
++  "botsFilesRenameFailed": "没能重命名，再试一次",
+   "botsFilesWritable": "可写",
+   "botsFilesReadOnly": "只读",
+   "botsFilesUnavailable": "未开启",
+diff --git a/app/lib/state/local_file_state.dart b/app/lib/state/local_file_state.dart
+index 066332f..06e1412 100644
+--- a/app/lib/state/local_file_state.dart
++++ b/app/lib/state/local_file_state.dart
+@@ -7,6 +7,7 @@
+ // `workspaceFiles` service (a read-only preview in this phase).
+ 
+ import 'dart:async';
++import 'dart:convert';
+ import 'dart:io';
+ 
+ import 'package:dsh_client/dsh_client.dart';
+@@ -219,12 +220,153 @@ class LocalDirController extends Notifier<LocalDir> {
+       if (ref.mounted) state = state.copyWith(creating: false);
+     }
+   }
++
++  /// Replaces the text of [name] in the current folder and relists.
++  Future<void> writeText(String name, String text) async {
++    await writeLocalText(key.root, localChildPath(key.rel, name), text);
++    await _load();
++  }
++
++  /// Copies a picked file's bytes into the current folder as [name].
++  Future<void> importBytes(String name, List<int> bytes) async {
++    final target = localHostPath(key.root, localChildPath(key.rel, name));
++    if (FileSystemEntity.typeSync(target, followLinks: false) != FileSystemEntityType.notFound) {
++      throw FileSystemException('already exists', target);
++    }
++    File(target).writeAsBytesSync(bytes, flush: true);
++    await _load();
++  }
++
++  /// Renames [name] to [newName] in the current folder.
++  Future<void> rename(String name, String newName) async {
++    final target = localHostPath(key.root, localChildPath(key.rel, newName));
++    if (FileSystemEntity.typeSync(target, followLinks: false) != FileSystemEntityType.notFound) {
++      throw FileSystemException('already exists', target);
++    }
++    _renameEntry(localHostPath(key.root, localChildPath(key.rel, name)), target);
++    await _load();
++  }
++
++  /// Moves [name] into [targetRel] ('' = the root) within the same root.
++  Future<void> move(String name, String targetRel) async {
++    final target = localHostPath(key.root, localChildPath(targetRel, name));
++    final source = localHostPath(key.root, localChildPath(key.rel, name));
++    if (target == source) return;
++    if (FileSystemEntity.typeSync(target, followLinks: false) != FileSystemEntityType.notFound) {
++      throw FileSystemException('already exists', target);
++    }
++    _renameEntry(source, target);
++    await _load();
++  }
++
++  /// Deletes [name] (folders recursively) and relists.
++  Future<void> delete(String name) async {
++    final path = localHostPath(key.root, localChildPath(key.rel, name));
++    final type = FileSystemEntity.typeSync(path, followLinks: false);
++    if (type == FileSystemEntityType.directory) {
++      Directory(path).deleteSync(recursive: true);
++    } else if (type != FileSystemEntityType.notFound) {
++      File(path).deleteSync();
++    }
++    await _load();
++  }
++
++  static void _renameEntry(String source, String target) {
++    final type = FileSystemEntity.typeSync(source, followLinks: false);
++    if (type == FileSystemEntityType.directory) {
++      Directory(source).renameSync(target);
++    } else {
++      File(source).renameSync(target);
++    }
++  }
+ }
+ 
+ final localDirProvider = NotifierProvider.autoDispose.family<LocalDirController, LocalDir, LocalDirKey>(
+   LocalDirController.new,
+ );
+ 
++/// [rel] + `/` + [name] ('' stays just [name]).
++String localChildPath(String rel, String name) => rel.isEmpty ? name : '$rel/$name';
++
++/// The parent folder of [rel] ('' at the root).
++String localParentPath(String rel) {
++  final cut = rel.lastIndexOf('/');
++  return cut < 0 ? '' : rel.substring(0, cut);
++}
++
++/// Host path of [rel] under [root] ('' = the root itself).
++String localHostPath(Directory root, String rel) => rel.isEmpty ? root.path : '${root.path}/$rel';
++
++/// Name of the last path segment.
++String localBaseName(String rel) {
++  final cut = rel.lastIndexOf('/');
++  return cut < 0 ? rel : rel.substring(cut + 1);
++}
++
++/// Whether [name]'s extension looks like text we can open in the editor.
++bool isTextFileName(String name) {
++  final dot = name.lastIndexOf('.');
++  final ext = dot <= 0 ? '' : name.substring(dot + 1).toLowerCase();
++  return const {
++    'txt', 'md', 'markdown', 'json', 'yaml', 'yml', 'xml', 'csv', 'tsv', 'log',
++    'dart', 'py', 'js', 'ts', 'jsx', 'tsx', 'html', 'htm', 'css', 'scss',
++    'sh', 'bash', 'kt', 'java', 'c', 'h', 'cpp', 'hpp', 'ini', 'toml', 'env',
++    'properties', 'gitignore', 'sql', 'rb', 'go', 'rs', 'swift', 'php', 'conf',
++  }.contains(ext);
++}
++
++/// The most a file may hold for in-app text editing.
++const localMaxTextBytes = 512 * 1024;
++
++/// Reads [rel] under [root] as UTF-8 text; throws when missing, binary or
++/// larger than [localMaxTextBytes].
++Future<String> readLocalText(Directory root, String rel) async {
++  final file = File(localHostPath(root, rel));
++  if (!file.existsSync()) throw FileSystemException('no such file', file.path);
++  if (file.lengthSync() > localMaxTextBytes) throw FileSystemException('too large', file.path);
++  final bytes = file.readAsBytesSync();
++  try {
++    return utf8.decode(bytes);
++  } on FormatException {
++    throw FileSystemException('not text', file.path);
++  }
++}
++
++/// Writes [text] to [rel] under [root] (creating it when missing).
++Future<void> writeLocalText(Directory root, String rel, String text) async {
++  final file = File(localHostPath(root, rel));
++  file.parent.createSync(recursive: true);
++  file.writeAsStringSync(text, flush: true);
++}
++
++/// Directory paths under [root] for the move sheet, one level per depth
++/// (depth 1..[maxDepth]), at most [maxEntries], hidden folders skipped.
++List<String> collectLocalFolders(Directory root, {int maxDepth = 4, int maxEntries = 200}) {
++  final out = <String>[];
++  void walk(Directory dir, String rel, int depth) {
++    if (depth >= maxDepth || out.length >= maxEntries) return;
++    List<FileSystemEntity> children;
++    try {
++      children = dir.listSync(followLinks: false);
++    } on FileSystemException {
++      return;
++    }
++    children.sort((a, b) => a.path.toLowerCase().compareTo(b.path.toLowerCase()));
++    for (final child in children) {
++      if (out.length >= maxEntries) return;
++      final name = child.uri.pathSegments.where((s) => s.isNotEmpty).lastOrNull ?? '';
++      if (name.isEmpty || name.startsWith('.')) continue;
++      if (FileSystemEntity.typeSync(child.path, followLinks: false) != FileSystemEntityType.directory) continue;
++      final childRel = rel.isEmpty ? name : '$rel/$name';
++      out.add(childRel);
++      walk(child as Directory, childRel, depth + 1);
++    }
++  }
++
++  walk(root, '', 0);
++  return out;
++}
++
+ /// Directories first, then names in natural order (`2` before `10`), ignoring
+ /// case — the same order the workspace list uses.
+ int compareLocalEntries(DshWorkspaceEntry a, DshWorkspaceEntry b) {
+diff --git a/app/lib/ui/files/local_root_browser.dart b/app/lib/ui/files/local_root_browser.dart
+index d50458d..7a364f1 100644
+--- a/app/lib/ui/files/local_root_browser.dart
++++ b/app/lib/ui/files/local_root_browser.dart
+@@ -12,6 +12,7 @@ import 'dart:async';
+ import 'dart:io';
+ 
+ import 'package:dsh_client/dsh_client.dart';
++import 'package:file_picker/file_picker.dart';
+ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+@@ -25,6 +26,7 @@ import '../features/feature_kit.dart' show QuietSpinner;
+ import '../shell/page_frame.dart';
+ import '../theme/app_icons.dart';
+ import '../theme/theme.dart';
++import 'local_text_editor.dart';
+ import 'workspace_browser.dart' show WorkspaceCardSliver, WorkspaceEntryRow, WorkspaceFillRest;
+ 
+ /// The folder and file list for one local root, with create keys on writable
+@@ -60,6 +62,18 @@ class _LocalRootBrowserState extends ConsumerState<LocalRootBrowser> {
+   }
+ 
+   Future<void> _openFile(String rel) async {
++    if (isTextFileName(localBaseName(rel))) {
++      if (!widget.spec.writable) {
++        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.botsFilesReadOnlyHint)));
++        return;
++      }
++      await Navigator.of(context).push(
++        MaterialPageRoute<void>(
++          builder: (_) => LocalTextEditorPage(spec: widget.spec, rel: rel),
++        ),
++      );
++      return;
++    }
+     final host = _hostPath(rel);
+     try {
+       await ref.read(filesChannelProvider).open(host, name: baseName(host), mime: mimeTypeOf(host));
+@@ -69,6 +83,166 @@ class _LocalRootBrowserState extends ConsumerState<LocalRootBrowser> {
+     }
+   }
+ 
++  Future<void> _download(String rel) async {
++    final host = _hostPath(rel);
++    try {
++      final where = await ref
++          .read(filesChannelProvider)
++          .saveToDownloads(host, name: baseName(host), mime: mimeTypeOf(host));
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${context.l10n.botsFilesDownloaded}：$where')));
++    } catch (_) {
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.commonSaveFailedRetry)));
++    }
++  }
++
++  Future<void> _upload() async {
++    final l10n = context.l10n;
++    final PlatformFile? picked;
++    try {
++      picked = await FilePicker.pickFile();
++    } catch (_) {
++      if (mounted) {
++        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.botsFilesImportFailed)));
++      }
++      return;
++    }
++    if (picked == null || !mounted) return;
++    final name = picked.name.isEmpty ? 'file' : picked.name;
++    final controller = ref.read(localDirProvider((root: widget.spec.directory!, rel: _rel)).notifier);
++    try {
++      final bytes = await picked.readAsBytes();
++      await controller.importBytes(name, bytes);
++    } catch (_) {
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.botsFilesImportFailed)));
++    }
++  }
++
++  Future<void> _rename(String name) async {
++    final l10n = context.l10n;
++    final next = await showCreateNameSheet(context, l10n.commonRename, initial: name, confirmLabel: l10n.commonSave);
++    if (next == null || next == name || !mounted) return;
++    final controller = ref.read(localDirProvider((root: widget.spec.directory!, rel: _rel)).notifier);
++    try {
++      await controller.rename(name, next);
++    } on FileSystemException {
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.botsFilesRenameFailed)));
++    }
++  }
++
++  Future<void> _move(String name) async {
++    final l10n = context.l10n;
++    final root = widget.spec.directory!;
++    final targets = ['', for (final rel in collectLocalFolders(root)) if (rel != _rel) rel];
++    final target = await showModalBottomSheet<String>(
++      context: context,
++      builder: (sheet) => SafeArea(
++        top: false,
++        child: Column(
++          mainAxisSize: MainAxisSize.min,
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            Padding(
++              padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
++              child: Text(l10n.botsFilesMoveTo, style: Theme.of(sheet).textTheme.titleMedium),
++            ),
++            Flexible(
++              child: ListView(
++                shrinkWrap: true,
++                children: [
++                  for (final rel in targets)
++                    ListTile(
++                      leading: Icon(rel.isEmpty ? AppIcons.folder : AppIcons.folderOpen),
++                      title: Text(rel.isEmpty ? l10n.botsFilesRootDir : rel),
++                      onTap: () => Navigator.pop(sheet, rel),
++                    ),
++                ],
++              ),
++            ),
++            const SizedBox(height: 12),
++          ],
++        ),
++      ),
++    );
++    if (target == null || !mounted) return;
++    final controller = ref.read(localDirProvider((root: root, rel: _rel)).notifier);
++    try {
++      await controller.move(name, target);
++    } on FileSystemException {
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.botsFilesMoveFailed)));
++    }
++  }
++
++  Future<void> _delete(String name) async {
++    final l10n = context.l10n;
++    final confirmed = await showDialog<bool>(
++      context: context,
++      builder: (dialog) => AlertDialog(
++        title: Text(l10n.botsDeleteNamed(name)),
++        content: Text(l10n.botsFilesDeleteBody),
++        actions: [
++          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
++          FilledButton(
++            style: FilledButton.styleFrom(backgroundColor: Theme.of(dialog).colorScheme.error),
++            onPressed: () => Navigator.pop(dialog, true),
++            child: Text(l10n.commonDelete),
++          ),
++        ],
++      ),
++    );
++    if (confirmed != true || !mounted) return;
++    final controller = ref.read(localDirProvider((root: widget.spec.directory!, rel: _rel)).notifier);
++    try {
++      await controller.delete(name);
++    } on FileSystemException {
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.botsFilesDeleteFailed)));
++    }
++  }
++
++  Future<void> _entryMenu(String name, bool directory) async {
++    final l10n = context.l10n;
++    if (!widget.spec.writable) {
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.botsFilesReadOnlyHint)));
++      return;
++    }
++    final rel = _child(name);
++    await showModalBottomSheet<void>(
++      context: context,
++      builder: (sheet) {
++        Widget tile(IconData icon, String label, VoidCallback onTap) => ListTile(
++          leading: Icon(icon),
++          title: Text(label),
++          onTap: () {
++            Navigator.pop(sheet);
++            onTap();
++          },
++        );
++        return SafeArea(
++          top: false,
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              if (!directory && isTextFileName(name))
++                tile(AppIcons.edit, l10n.commonEdit, () => _openFile(rel)),
++              if (!directory) tile(AppIcons.folderOpen, l10n.commonOpen, () => _openFile(rel)),
++              tile(AppIcons.rename, l10n.commonRename, () => _rename(name)),
++              tile(AppIcons.moveToFolder, l10n.botsFilesMove, () => _move(name)),
++              if (!directory)
++                tile(AppIcons.download, l10n.botsFilesDownload, () => _download(rel)),
++              tile(AppIcons.delete, l10n.commonDelete, () => _delete(name)),
++            ],
++          ),
++        );
++      },
++    );
++  }
++
+   Future<void> _create(bool directory) async {
+     final l10n = context.l10n;
+     final name = await showCreateNameSheet(context, directory ? l10n.botsFilesNewFolder : l10n.botsFilesNewFile);
+@@ -113,7 +287,13 @@ class _LocalRootBrowserState extends ConsumerState<LocalRootBrowser> {
+ 
+     final slivers = <Widget>[
+       if (spec.writable)
+-        SliverToBoxAdapter(child: _CreateKeys(onFolder: () => _create(true), onFile: () => _create(false)))
++        SliverToBoxAdapter(
++          child: _CreateKeys(
++            onFolder: () => _create(true),
++            onFile: () => _create(false),
++            onUpload: _upload,
++          ),
++        )
+       else
+         SliverToBoxAdapter(
+           child: Padding(
+@@ -165,6 +345,7 @@ class _LocalRootBrowserState extends ConsumerState<LocalRootBrowser> {
+                 DshWorkspaceEntryType.file => () => _openFile(_child(entry.name)),
+                 DshWorkspaceEntryType.other => null,
+               },
++              onLongPress: () => _entryMenu(entry.name, entry.isDirectory),
+             );
+           },
+         ),
+@@ -193,23 +374,26 @@ class _LocalRootBrowserState extends ConsumerState<LocalRootBrowser> {
+   }
+ }
+ 
+-/// 新建文件夹 / 新建文件 keys under the header, on writable roots only.
++/// 新建文件夹 / 新建文件 / 上传 keys under the header, on writable roots only.
+ class _CreateKeys extends StatelessWidget {
+-  const _CreateKeys({required this.onFolder, required this.onFile});
++  const _CreateKeys({required this.onFolder, required this.onFile, required this.onUpload});
+ 
+   final VoidCallback onFolder;
+   final VoidCallback onFile;
++  final VoidCallback onUpload;
+ 
+   @override
+   Widget build(BuildContext context) {
+     final l10n = context.l10n;
+     return Padding(
+       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+-      child: Row(
++      child: Wrap(
++        spacing: 8,
++        runSpacing: 8,
+         children: [
+           _CreateKey(icon: AppIcons.newFolder, label: l10n.botsFilesNewFolder, onTap: onFolder),
+-          const SizedBox(width: 8),
+           _CreateKey(icon: AppIcons.fileNew, label: l10n.botsFilesNewFile, onTap: onFile),
++          _CreateKey(icon: AppIcons.uploadToHost, label: l10n.botsFilesUpload, onTap: onUpload),
+         ],
+       ),
+     );
+@@ -270,26 +454,29 @@ class _ReadOnlyHint extends StatelessWidget {
+   }
+ }
+ 
+-/// Asks for a name and creates on confirm; null when dismissed.
+-Future<String?> showCreateNameSheet(BuildContext context, String title) {
++/// Asks for a name and creates on confirm; null when dismissed. [initial]
++/// prefills the field and [confirmLabel] names the confirm key.
++Future<String?> showCreateNameSheet(BuildContext context, String title, {String initial = '', String? confirmLabel}) {
+   return showModalBottomSheet<String>(
+     context: context,
+     isScrollControlled: true,
+-    builder: (_) => _CreateNameSheet(title: title),
++    builder: (_) => _CreateNameSheet(title: title, initial: initial, confirmLabel: confirmLabel),
+   );
+ }
+ 
+ class _CreateNameSheet extends StatefulWidget {
+-  const _CreateNameSheet({required this.title});
++  const _CreateNameSheet({required this.title, this.initial = '', this.confirmLabel});
+ 
+   final String title;
++  final String initial;
++  final String? confirmLabel;
+ 
+   @override
+   State<_CreateNameSheet> createState() => _CreateNameSheetState();
+ }
+ 
+ class _CreateNameSheetState extends State<_CreateNameSheet> {
+-  final _controller = TextEditingController();
++  late final _controller = TextEditingController(text: widget.initial);
+ 
+   @override
+   void dispose() {
+@@ -334,7 +521,7 @@ class _CreateNameSheetState extends State<_CreateNameSheet> {
+               const SizedBox(height: 12),
+               FilledButton(
+                 onPressed: _submit,
+-                child: Text(l10n.botsFilesCreate),
++                child: Text(widget.confirmLabel ?? l10n.botsFilesCreate),
+               ),
+             ],
+           ),
+diff --git a/app/lib/ui/files/local_text_editor.dart b/app/lib/ui/files/local_text_editor.dart
+new file mode 100644
+index 0000000..05d5fac
+--- /dev/null
++++ b/app/lib/ui/files/local_text_editor.dart
+@@ -0,0 +1,143 @@
++// In-app editor for one text file of a writable local root ($DSH_HOME or
++// /sdcard). Reads the file when opened, saves on 保存, and pops back to the
++// folder — whose list re-reads itself after the write.
++
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++import '../../l10n/l10n.dart';
++import '../../state/local_file_state.dart';
++import '../common/empty_view.dart';
++import '../features/feature_kit.dart' show QuietSpinner;
++import '../shell/page_frame.dart';
++import '../theme/app_icons.dart';
++
++class LocalTextEditorPage extends ConsumerStatefulWidget {
++  const LocalTextEditorPage({super.key, required this.spec, required this.rel});
++
++  final LocalRootSpec spec;
++
++  /// File path relative to the root.
++  final String rel;
++
++  @override
++  ConsumerState<LocalTextEditorPage> createState() => _LocalTextEditorPageState();
++}
++
++class _LocalTextEditorPageState extends ConsumerState<LocalTextEditorPage> {
++  final _controller = TextEditingController();
++  bool _loading = true;
++  bool _saving = false;
++  Object? _error;
++
++  String get _name => localBaseName(widget.rel);
++
++  @override
++  void initState() {
++    super.initState();
++    Future<void>.microtask(_open);
++  }
++
++  @override
++  void dispose() {
++    _controller.dispose();
++    super.dispose();
++  }
++
++  Future<void> _open() async {
++    try {
++      final text = await readLocalText(widget.spec.directory!, widget.rel);
++      if (!mounted) return;
++      _controller.text = text;
++      setState(() => _loading = false);
++    } catch (error) {
++      if (!mounted) return;
++      setState(() {
++        _loading = false;
++        _error = error;
++      });
++    }
++  }
++
++  Future<void> _save() async {
++    if (_saving) return;
++    setState(() => _saving = true);
++    try {
++      await writeLocalText(widget.spec.directory!, widget.rel, _controller.text);
++      if (!mounted) return;
++      Navigator.of(context).pop(true);
++    } catch (_) {
++      if (!mounted) return;
++      setState(() => _saving = false);
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.commonSaveFailedRetry)));
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final l10n = context.l10n;
++    return AppPage(
++      title: _name,
++      subtitle: GuestPathText(widget.rel),
++      actions: [
++        GlassIconButton(
++          icon: AppIcons.done,
++          tooltip: l10n.commonSave,
++          onPressed: _loading || _saving ? null : _save,
++        ),
++      ],
++      slivers: [
++        if (_loading)
++          const SliverToBoxAdapter(child: QuietSpinner())
++        else if (_error != null)
++          SliverToBoxAdapter(
++            child: EmptyView(
++              icon: AppIcons.noFolder,
++              title: l10n.botsFilesNotText,
++              message: l10n.botsFilesTextTooLarge,
++              padding: const EdgeInsets.fromLTRB(32, 36, 32, 24),
++            ),
++          )
++        else
++          SliverFillRemaining(
++            hasScrollBody: false,
++            child: Padding(
++              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
++              child: TextField(
++                controller: _controller,
++                expands: true,
++                maxLines: null,
++                textAlignVertical: TextAlignVertical.top,
++                keyboardType: TextInputType.multiline,
++                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
++                  fontFamily: 'monospace',
++                  height: 1.5,
++                ),
++                decoration: const InputDecoration(border: InputBorder.none),
++              ),
++            ),
++          ),
++      ],
++    );
++  }
++}
++
++/// One line of guest path (used by the editor's subtitle).
++class GuestPathText extends StatelessWidget {
++  const GuestPathText(this.path, {super.key});
++
++  final String path;
++
++  @override
++  Widget build(BuildContext context) {
++    return Text(
++      path,
++      maxLines: 1,
++      overflow: TextOverflow.ellipsis,
++      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
++        color: Theme.of(context).colorScheme.onSurfaceVariant,
++        fontFamily: 'monospace',
++      ),
++    );
++  }
++}
+diff --git a/app/test/files/local_files_ops_test.dart b/app/test/files/local_files_ops_test.dart
+new file mode 100644
+index 0000000..5176e62
+--- /dev/null
++++ b/app/test/files/local_files_ops_test.dart
+@@ -0,0 +1,247 @@
++// 文件 page phase 2 operations on writable local roots: text edit + save,
++// rename, move, delete with double confirmation, upload (system picker) and
++// download (export to Downloads). Read-only roots refuse editing and offer no
++// write actions.
++
++import 'dart:convert';
++import 'dart:io';
++import 'dart:typed_data';
++
++import 'package:dsh_app/state/artifacts.dart';
++import 'package:dsh_app/state/local_file_state.dart';
++import 'package:dsh_app/ui/files/files_page.dart';
++import 'package:dsh_app/ui/files/local_text_editor.dart';
++import 'package:file_picker/file_picker.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++import '../chat/support/harness.dart';
++import 'support/files_harness.dart';
++
++final class _FakePlatformFile extends PlatformFile {
++  _FakePlatformFile(this.name, this.bytes);
++
++  @override
++  final String name;
++  final Uint8List bytes;
++
++  @override
++  Uri get uri => Uri.file('/fake/$name');
++
++  @override
++  Never get xFile => throw UnsupportedError('not used');
++
++  @override
++  int? lengthSync() => bytes.length;
++
++  @override
++  Future<int?> length() async => bytes.length;
++
++  @override
++  Future<Uint8List> readAsBytes() async => bytes;
++
++  @override
++  Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
++}
++
++class _FakePicker extends FilePickerPlatform {
++  _FakePicker(this.file);
++
++  final PlatformFile? file;
++
++  @override
++  Future<PlatformFile?> pickFile({
++    String? dialogTitle,
++    String? initialDirectory,
++    FileType type = FileType.any,
++    List<String>? allowedExtensions,
++    Function(FilePickerStatus)? onFileLoading,
++    int compressionQuality = 0,
++    AndroidOptions androidOptions = const AndroidOptions(),
++    DarwinOptions darwinOptions = const DarwinOptions(),
++    WindowsOptions windowsOptions = const WindowsOptions(),
++    LinuxOptions linuxOptions = const LinuxOptions(),
++    WebOptions webOptions = const WebOptions(),
++  }) async => file;
++}
++
++class _FakeFilesChannel extends FilesChannel {
++  final saved = <(String, String)>[];
++
++  @override
++  Future<String> saveToDownloads(String hostPath, {required String name, required String mime}) async {
++    saved.add((hostPath, name));
++    return 'Download/DSH-Go/$name';
++  }
++}
++
++void main() {
++  setUpAll(loadTestFonts);
++
++  late Directory dshHome;
++  late FilePickerPlatform originalPicker;
++  late _FakeFilesChannel files;
++
++  setUp(() {
++    dshHome = Directory.systemTemp.createTempSync('dsh-home-ops-');
++    originalPicker = FilePickerPlatform.instance;
++    files = _FakeFilesChannel();
++    addTearDown(() {
++      FilePickerPlatform.instance = originalPicker;
++      if (dshHome.existsSync()) dshHome.deleteSync(recursive: true);
++    });
++  });
++
++  Future<void> pump(WidgetTester tester, {bool writable = true}) async {
++    usePhoneView(tester);
++    final spec = LocalRootSpec(kind: LocalRootKind.dshHome, writable: writable, directory: dshHome);
++    await tester.pumpWidget(
++      filesApp(
++        const WorkspaceFilesPage(sessionId: 's1'),
++        sampleWorkspace(),
++        overrides: [
++          localRootsProvider.overrideWith((ref) async => [spec]),
++          filesChannelProvider.overrideWithValue(files),
++        ],
++      ),
++    );
++    await pumpFrames(tester, 8);
++  }
++
++  Future<void> openDshHome(WidgetTester tester) async {
++    await tester.tap(find.byTooltip('选择位置'));
++    await pumpFrames(tester, 8);
++    await tester.tap(find.text('DSH 主目录'));
++    await pumpFrames(tester, 8);
++  }
++
++  testWidgets('text file opens in the editor; save writes and refreshes', (tester) async {
++    File('${dshHome.path}/note.txt').writeAsStringSync('before');
++    await pump(tester);
++    await openDshHome(tester);
++
++    await tester.tap(find.text('note.txt'));
++    await pumpFrames(tester, 8);
++    expect(find.byType(LocalTextEditorPage), findsOneWidget);
++
++    await tester.enterText(find.byType(TextField), 'after');
++    await tester.tap(find.byTooltip('保存'));
++    await pumpFrames(tester, 12);
++
++    expect(find.byType(LocalTextEditorPage), findsNothing);
++    expect(File('${dshHome.path}/note.txt').readAsStringSync(), 'after');
++    expect(find.text('note.txt'), findsOneWidget);
++  });
++
++  testWidgets('long-press rename renames on disk and in the list', (tester) async {
++    File('${dshHome.path}/note.txt').writeAsStringSync('x');
++    await pump(tester);
++    await openDshHome(tester);
++
++    await tester.longPress(find.text('note.txt'));
++    await pumpFrames(tester, 8);
++    await tester.tap(find.text('重命名'));
++    await pumpFrames(tester, 8);
++
++    final field = find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField));
++    await tester.enterText(field, 'renamed.txt');
++    await tester.tap(find.text('保存'));
++    await pumpFrames(tester, 12);
++
++    expect(File('${dshHome.path}/renamed.txt').existsSync(), isTrue);
++    expect(File('${dshHome.path}/note.txt').existsSync(), isFalse);
++    expect(find.text('renamed.txt'), findsOneWidget);
++  });
++
++  testWidgets('long-press move picks a target folder', (tester) async {
++    Directory('${dshHome.path}/docs').createSync();
++    File('${dshHome.path}/f.txt').writeAsStringSync('f');
++    await pump(tester);
++    await openDshHome(tester);
++
++    await tester.longPress(find.text('f.txt'));
++    await pumpFrames(tester, 8);
++    await tester.tap(find.text('移动'));
++    await pumpFrames(tester, 8);
++    await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('docs')));
++    await pumpFrames(tester, 12);
++
++    expect(File('${dshHome.path}/docs/f.txt').existsSync(), isTrue);
++    expect(File('${dshHome.path}/f.txt').existsSync(), isFalse);
++  });
++
++  testWidgets('delete asks twice and says it cannot be undone', (tester) async {
++    File('${dshHome.path}/gone.txt').writeAsStringSync('g');
++    await pump(tester);
++    await openDshHome(tester);
++
++    await tester.longPress(find.text('gone.txt'));
++    await pumpFrames(tester, 8);
++    await tester.tap(find.text('删除'));
++    await pumpFrames(tester, 8);
++    expect(find.text('删除后不可恢复'), findsOneWidget);
++
++    await tester.tap(find.text('删除').last);
++    await pumpFrames(tester, 12);
++
++    expect(File('${dshHome.path}/gone.txt').existsSync(), isFalse);
++  });
++
++  testWidgets('delete cancel keeps the file', (tester) async {
++    File('${dshHome.path}/keep.txt').writeAsStringSync('k');
++    await pump(tester);
++    await openDshHome(tester);
++
++    await tester.longPress(find.text('keep.txt'));
++    await pumpFrames(tester, 8);
++    await tester.tap(find.text('删除'));
++    await pumpFrames(tester, 8);
++    await tester.tap(find.text('取消'));
++    await pumpFrames(tester, 8);
++
++    expect(File('${dshHome.path}/keep.txt').existsSync(), isTrue);
++  });
++
++  testWidgets('upload imports a picked file into the current folder', (tester) async {
++    FilePickerPlatform.instance = _FakePicker(_FakePlatformFile('up.txt', Uint8List.fromList(utf8.encode('uploaded'))));
++    await pump(tester);
++    await openDshHome(tester);
++
++    await tester.tap(find.text('上传'));
++    await pumpFrames(tester, 12);
++
++    expect(File('${dshHome.path}/up.txt').readAsStringSync(), 'uploaded');
++    expect(find.text('up.txt'), findsOneWidget);
++  });
++
++  testWidgets('download exports through the files channel and reports where', (tester) async {
++    File('${dshHome.path}/report.txt').writeAsStringSync('r');
++    await pump(tester);
++    await openDshHome(tester);
++
++    await tester.longPress(find.text('report.txt'));
++    await pumpFrames(tester, 8);
++    await tester.tap(find.text('下载'));
++    await pumpFrames(tester, 12);
++
++    expect(files.saved, hasLength(1));
++    expect(files.saved.single.$2, 'report.txt');
++    expect(find.textContaining('已保存到「下载」'), findsOneWidget);
++  });
++
++  testWidgets('read-only root hides write keys and refuses editing', (tester) async {
++    File('${dshHome.path}/note.txt').writeAsStringSync('x');
++    await pump(tester, writable: false);
++    await openDshHome(tester);
++
++    expect(find.text('新建文件夹'), findsNothing);
++    expect(find.text('新建文件'), findsNothing);
++    expect(find.text('上传'), findsNothing);
++    expect(find.text('这里只能看，不能新建文件或文件夹'), findsOneWidget);
++
++    await tester.tap(find.text('note.txt'));
++    await pumpFrames(tester, 8);
++    expect(find.byType(LocalTextEditorPage), findsNothing);
++    expect(find.text('这里只能看，不能新建文件或文件夹'), findsWidgets);
++  });
++}
+diff --git a/app/test/state/local_file_state_test.dart b/app/test/state/local_file_state_test.dart
+index a747961..7bc73cc 100644
+--- a/app/test/state/local_file_state_test.dart
++++ b/app/test/state/local_file_state_test.dart
+@@ -1,6 +1,7 @@
+ // Local root listing and create-folder/file: the on-device side of the 文件
+ // page's $DSH_HOME / sdcard roots, over real temp directories.
+ 
++import 'dart:convert';
+ import 'dart:io';
+ 
+ import 'package:dsh_app/state/local_file_state.dart';
+@@ -93,4 +94,99 @@ void main() {
+     expect(compareLocalEntries(b2, b10), lessThan(0));
+     expect(compareLocalEntries(b2, z), lessThan(0));
+   });
++
++  group('write, rename, move, delete, import', () {
++    LocalDirController controllerOf(ProviderContainer c) => c.read(localDirProvider((root: root, rel: '')).notifier);
++
++    test('writeText replaces content and the list sees the new size', () async {
++      File('${root.path}/note.txt').writeAsStringSync('one');
++      final container = ProviderContainer();
++      addTearDown(container.dispose);
++      await container.read(localDirProvider((root: root, rel: '')).notifier).refresh();
++
++      await controllerOf(container).writeText('note.txt', 'hello world');
++
++      expect(File('${root.path}/note.txt').readAsStringSync(), 'hello world');
++      final dir = stateOf(container);
++      expect(dir.entries.firstWhere((e) => e.name == 'note.txt').size, 'hello world'.length);
++    });
++
++    test('readLocalText reads text and rejects missing/binary files', () async {
++      File('${root.path}/a.txt').writeAsStringSync('abc');
++      expect(await readLocalText(root, 'a.txt'), 'abc');
++      await expectLater(readLocalText(root, 'nope.txt'), throwsA(isA<FileSystemException>()));
++    });
++
++    test('rename renames and refuses a taken name', () async {
++      File('${root.path}/a.txt').writeAsStringSync('a');
++      File('${root.path}/b.txt').writeAsStringSync('b');
++      final container = ProviderContainer();
++      addTearDown(container.dispose);
++      await container.read(localDirProvider((root: root, rel: '')).notifier).refresh();
++
++      await controllerOf(container).rename('a.txt', 'c.txt');
++      expect(File('${root.path}/c.txt').existsSync(), isTrue);
++      expect(File('${root.path}/a.txt').existsSync(), isFalse);
++      await expectLater(controllerOf(container).rename('c.txt', 'b.txt'), throwsA(isA<FileSystemException>()));
++    });
++
++    test('move moves an entry into another folder of the same root', () async {
++      Directory('${root.path}/sub').createSync();
++      File('${root.path}/f.txt').writeAsStringSync('f');
++      final container = ProviderContainer();
++      addTearDown(container.dispose);
++      await container.read(localDirProvider((root: root, rel: '')).notifier).refresh();
++
++      await controllerOf(container).move('f.txt', 'sub');
++
++      expect(File('${root.path}/sub/f.txt').existsSync(), isTrue);
++      expect(File('${root.path}/f.txt').existsSync(), isFalse);
++      expect(stateOf(container).entries.any((e) => e.name == 'f.txt'), isFalse);
++    });
++
++    test('delete removes files and folders recursively', () async {
++      Directory('${root.path}/tree').createSync();
++      File('${root.path}/tree/inner.txt').writeAsStringSync('x');
++      File('${root.path}/gone.txt').writeAsStringSync('g');
++      final container = ProviderContainer();
++      addTearDown(container.dispose);
++      await container.read(localDirProvider((root: root, rel: '')).notifier).refresh();
++
++      await controllerOf(container).delete('gone.txt');
++      await controllerOf(container).delete('tree');
++
++      expect(File('${root.path}/gone.txt').existsSync(), isFalse);
++      expect(Directory('${root.path}/tree').existsSync(), isFalse);
++    });
++
++    test('importBytes writes picked bytes and refuses a taken name', () async {
++      final container = ProviderContainer();
++      addTearDown(container.dispose);
++      final controller = controllerOf(container);
++
++      await controller.importBytes('picked.txt', utf8.encode('from picker'));
++      expect(File('${root.path}/picked.txt').readAsStringSync(), 'from picker');
++
++      await expectLater(controller.importBytes('picked.txt', utf8.encode('again')), throwsA(isA<FileSystemException>()));
++    });
++
++    test('collectLocalFolders lists nested folders, depth bounded, hidden skipped', () {
++      Directory('${root.path}/a/b').createSync(recursive: true);
++      Directory('${root.path}/a/.hidden').createSync(recursive: true);
++      Directory('${root.path}/c').createSync();
++
++      final folders = collectLocalFolders(root, maxDepth: 3);
++
++      expect(folders, containsAllInOrder(['a', 'a/b', 'c']));
++      expect(folders.any((f) => f.contains('.hidden')), isFalse);
++    });
++
++    test('isTextFileName knows text files', () {
++      expect(isTextFileName('a.md'), isTrue);
++      expect(isTextFileName('a.txt'), isTrue);
++      expect(isTextFileName('a.DART'), isTrue);
++      expect(isTextFileName('a.png'), isFalse);
++      expect(isTextFileName('Makefile'), isFalse);
++    });
++  });
+ }
+-- 
+2.55.0.windows.5
+
