@@ -1,0 +1,394 @@
+From 13973a4a03534d0e7ea476f7627bf36e2e1c8346 Mon Sep 17 00:00:00 2001
+From: miao <18757758186@163.com>
+Date: Fri, 11 Dec 2026 02:00:33 +0800
+Subject: [PATCH] =?UTF-8?q?feat(chat,files):=20=E5=AF=B9=E8=AF=9D=E7=9B=AE?=
+ =?UTF-8?q?=E5=BD=95=E9=93=BE=E6=8E=A5=E7=9B=B4=E5=BC=80=E6=96=87=E4=BB=B6?=
+ =?UTF-8?q?=E6=B5=8F=E8=A7=88=E5=99=A8=20+=20=E9=94=81=E5=AE=9A=20Markdown?=
+ =?UTF-8?q?=20=E6=AE=B5=E8=90=BD=E8=AF=AD=E4=B9=89=E8=8A=82=E7=82=B9=20(#3?=
+ =?UTF-8?q?152,=20#1642)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ app/lib/ui/chat/render/markdown_body.dart     |  34 ++++-
+ app/lib/ui/files/folder_link_router.dart      |  85 +++++++++++
+ .../markdown_paragraph_semantics_test.dart    |  81 +++++++++++
+ app/test/folder_link_router_test.dart         | 133 ++++++++++++++++++
+ 4 files changed, 332 insertions(+), 1 deletion(-)
+ create mode 100644 app/lib/ui/files/folder_link_router.dart
+ create mode 100644 app/test/chat/markdown_paragraph_semantics_test.dart
+ create mode 100644 app/test/folder_link_router_test.dart
+
+diff --git a/app/lib/ui/chat/render/markdown_body.dart b/app/lib/ui/chat/render/markdown_body.dart
+index f3c2c75..b436dfc 100644
+--- a/app/lib/ui/chat/render/markdown_body.dart
++++ b/app/lib/ui/chat/render/markdown_body.dart
+@@ -17,6 +17,7 @@ import '../../../state/table_tint_state.dart';
+ import '../../../state/workspace_state.dart';
+ import '../../common/edge_fade.dart';
+ import '../../common/streaming_cursor.dart';
++import '../../files/folder_link_router.dart' show openFolderLink;
+ import '../../theme/app_icons.dart';
+ import '../../plugins/native/native_taps.dart' show openConfirmedLink;
+ import '../../theme/theme.dart';
+@@ -311,7 +312,38 @@ class MarkdownBody extends StatefulWidget {
+       unawaited(_openFileOrSite(context, scope.sessionId, path, site));
+       return;
+     }
+-    _preview(context, scope.sessionId, path);
++    // Only a link written as a directory (`file://…`, or a local path with a
++    // trailing slash) asks the Host whether it really is one: a plain file
++    // name keeps opening its preview without an extra round trip.
++    if (_looksLikeDirectoryLink(url)) {
++      _openFileOrFolder(context, scope.sessionId, path);
++    } else {
++      _preview(context, scope.sessionId, path);
++    }
++  }
++
++  /// Whether [url] was written as a directory destination: a `file://` URI,
++  /// or a local path the author ended with `/` (before any query or fragment).
++  static bool _looksLikeDirectoryLink(String url) {
++    var target = url.trim();
++    if (target.startsWith('<') && target.endsWith('>')) {
++      target = target.substring(1, target.length - 1).trim();
++    }
++    final uri = Uri.tryParse(target);
++    if (uri != null && uri.hasScheme) return uri.scheme.toLowerCase() == 'file';
++    final cut = target.indexOf(RegExp('[?#]'));
++    if (cut >= 0) target = target.substring(0, cut);
++    return target.endsWith('/');
++  }
++
++  /// A workspace link that is a directory opens the file browser there; a
++  /// file opens the preview, as before.
++  static void _openFileOrFolder(BuildContext context, String sessionId, String path) {
++    unawaited(() async {
++      if (await openFolderLink(context, sessionId, path)) return;
++      if (!context.mounted) return;
++      _preview(context, sessionId, path);
++    }());
+   }
+ 
+   static void _preview(BuildContext context, String sessionId, String path) {
+diff --git a/app/lib/ui/files/folder_link_router.dart b/app/lib/ui/files/folder_link_router.dart
+new file mode 100644
+index 0000000..2e90ef3
+--- /dev/null
++++ b/app/lib/ui/files/folder_link_router.dart
+@@ -0,0 +1,85 @@
++// Routing a workspace directory a chat reply links to, into the built-in
++// file browser (文件 page). A regular file keeps its existing preview path;
++// only a directory is rerouted here.
++
++import 'dart:async';
++
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++import '../../l10n/l10n.dart';
++import '../../state/workspace_state.dart';
++import 'files_page.dart';
++
++/// The workspace-relative form [WorkspaceFilesPage] starts in ('' = root),
++/// or null when [path] is an absolute path outside [root].
++///
++/// A relative path stays relative: the Host resolves it against the
++/// session's workspace, so the browser can be opened even when the app does
++/// not know the workspace's absolute root yet.
++@visibleForTesting
++String? workspaceRelativePath(String path, String? root) {
++  if (root != null && root.isNotEmpty && root != '/') {
++    if (path == root) return '';
++    if (path.startsWith('$root/')) return path.substring(root.length + 1);
++  }
++  return path.startsWith('/') ? null : path;
++}
++
++/// Opens [path] when it is a workspace directory, in the built-in file
++/// browser at that folder. Returns true when the link was handled here; false
++/// when [path] is a regular file, missing, or cannot be listed as a directory
++/// — the caller keeps its existing file/site handling.
++///
++/// A directory outside the current workspace cannot be listed by the Host,
++/// so instead of pushing a page that can only show an error, the user is told
++/// it is outside the workspace (they can switch to that project themselves).
++Future<bool> openFolderLink(BuildContext context, String sessionId, String path) async {
++  ProviderContainer? container;
++  try {
++    container = ProviderScope.containerOf(context, listen: false);
++  } catch (_) {
++    // No provider scope above this text: nothing to look the path up in.
++    return false;
++  }
++  final source = container.read(workspaceSourceProvider(sessionId));
++  if (source == null) return false;
++
++  // A regular file never routes here: the caller previews it.
++  try {
++    await source.stat(path);
++    return false;
++  } on DshRemoteException {
++    // Not a regular file — a directory, or missing. Check below.
++  } catch (_) {
++    return false;
++  }
++
++  try {
++    await source.list(path);
++  } on DshRemoteException catch (e) {
++    // A directory the Host will not list because it is outside the workspace:
++    // guide the user instead of pushing a page that can only show an error.
++    if (e.code != 'workspace-file/outside-workspace') return false;
++    if (!context.mounted) return true;
++    ScaffoldMessenger.maybeOf(context)
++        ?.showSnackBar(SnackBar(content: Text(context.l10n.botsOutsideWorkspace)));
++    return true;
++  } catch (_) {
++    // Missing, a file the Host will not list, or offline: not a directory.
++    return false;
++  }
++
++  if (!context.mounted) return true;
++  final root = container.read(workspaceRootProvider(sessionId));
++  final rel = workspaceRelativePath(path, root);
++  if (rel == null) {
++    ScaffoldMessenger.maybeOf(context)
++        ?.showSnackBar(SnackBar(content: Text(context.l10n.botsOutsideWorkspace)));
++    return true;
++  }
++  // Fire and forget: the router has done its part once the route is pushed.
++  unawaited(Navigator.of(context).push(WorkspaceFilesPage.route(sessionId, initialPath: rel)));
++  return true;
++}
+diff --git a/app/test/chat/markdown_paragraph_semantics_test.dart b/app/test/chat/markdown_paragraph_semantics_test.dart
+new file mode 100644
+index 0000000..e321f19
+--- /dev/null
++++ b/app/test/chat/markdown_paragraph_semantics_test.dart
+@@ -0,0 +1,81 @@
++// #1642: a native assistant reply exposes its Markdown blocks as separate
++// focusable semantics nodes, so TalkBack navigates paragraph by paragraph
++// instead of reading the whole reply as one text node.
++
++import 'package:dsh_app/ui/chat/widgets/assistant_message.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++import 'support/harness.dart';
++import 'support/sample_chat.dart';
++
++void main() {
++  setUpAll(loadTestFonts);
++
++  testWidgets('a three-paragraph reply is three focusable nodes', (tester) async {
++    final handle = tester.ensureSemantics();
++    try {
++      await tester.pumpWidget(
++        testApp(
++          Scaffold(
++            body: AssistantMessage(item: assistant(2, '第一段。\n\n第二段。\n\n第三段。')),
++          ),
++        ),
++      );
++      await tester.pump(const Duration(milliseconds: 100));
++
++      expect(find.bySemanticsLabel('第一段。'), findsOneWidget);
++      expect(find.bySemanticsLabel('第二段。'), findsOneWidget);
++      expect(find.bySemanticsLabel('第三段。'), findsOneWidget);
++      // The reply stays a group, not a single merged text node.
++      final reply = find.byKey(const ValueKey('reply'));
++      expect(reply, findsOneWidget);
++      expect(tester.getSemantics(reply).getSemanticsData().label, isNot(contains('第三段')));
++    } finally {
++      handle.dispose();
++    }
++  });
++
++  testWidgets('headings, list items, code and table each stay their own node', (tester) async {
++    final handle = tester.ensureSemantics();
++    try {
++      final md = '''
++## 步骤
++
++先看代码。
++
++- 甲
++- 乙
++
++```dart
++void main() => print('hi');
++```
++
++| A | B |
++|---|---|
++| 1 | 2 |
++''';
++      await tester.pumpWidget(
++        testApp(
++          Scaffold(
++            body: AssistantMessage(item: assistant(2, md)),
++          ),
++        ),
++      );
++      await tester.pump(const Duration(milliseconds: 100));
++
++      final heading = tester.getSemantics(find.bySemanticsLabel('步骤'));
++      expect(heading.flagsCollection.isHeader, isTrue);
++      expect(find.bySemanticsLabel('先看代码。'), findsOneWidget);
++      expect(find.bySemanticsLabel('甲'), findsOneWidget);
++      expect(find.bySemanticsLabel('乙'), findsOneWidget);
++      // The code text is its own node, separate from the copy buttons.
++      expect(find.bySemanticsLabel("void main() => print('hi');"), findsOneWidget);
++      // The table's cells keep their own labels.
++      expect(find.bySemanticsLabel('A'), findsOneWidget);
++      expect(find.bySemanticsLabel('2'), findsOneWidget);
++    } finally {
++      handle.dispose();
++    }
++  });
++}
+diff --git a/app/test/folder_link_router_test.dart b/app/test/folder_link_router_test.dart
+new file mode 100644
+index 0000000..0e1c4c0
+--- /dev/null
++++ b/app/test/folder_link_router_test.dart
+@@ -0,0 +1,133 @@
++// #3152: a directory link in a reply opens the built-in file browser at
++// that folder; regular files and missing paths keep their existing handling,
++// and a directory outside the workspace guides the user instead of failing.
++
++import 'package:dsh_app/ui/chat/render/markdown_body.dart';
++import 'package:dsh_app/ui/chat/render/markdown_image.dart';
++import 'package:dsh_app/ui/files/files_page.dart';
++import 'package:dsh_app/ui/files/folder_link_router.dart';
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:gpt_markdown/gpt_markdown.dart';
++
++import 'chat/support/harness.dart' show loadTestFonts, pumpFrames;
++import 'files/support/files_harness.dart';
++
++void main() {
++  setUpAll(loadTestFonts);
++
++  group('workspaceRelativePath', () {
++    test('strips the workspace root and keeps relative paths', () {
++      expect(workspaceRelativePath('/root/work', '/root/work'), '');
++      expect(workspaceRelativePath('/root/work/assets', '/root/work'), 'assets');
++      expect(workspaceRelativePath('assets', '/root/work'), 'assets');
++      expect(workspaceRelativePath('/root/works', '/root/work'), null);
++      expect(workspaceRelativePath('/', '/root/work'), null);
++      expect(workspaceRelativePath('assets', null), 'assets');
++      expect(workspaceRelativePath('/abs/other', null), null);
++      expect(workspaceRelativePath('/abs/other', ''), null);
++      expect(workspaceRelativePath('/abs/other', '/'), null);
++    });
++  });
++
++  Future<(bool, MemoryWorkspace)> callRouter(
++    WidgetTester tester,
++    String path, {
++    MemoryWorkspace? workspace,
++  }) async {
++    final ws = workspace ?? MemoryWorkspace();
++    final key = GlobalKey();
++    await tester.pumpWidget(filesApp(Scaffold(body: SizedBox(key: key)), ws));
++    final handled = await openFolderLink(key.currentContext!, 's1', path);
++    await pumpFrames(tester, 8);
++    return (handled, ws);
++  }
++
++  group('openFolderLink', () {
++    testWidgets('a directory inside the workspace opens the file browser there', (tester) async {
++      final ws = MemoryWorkspace(folders: {'assets', 'assets/img'});
++      final (handled, _) = await callRouter(tester, '/root/work/assets', workspace: ws);
++      expect(handled, isTrue);
++      expect(find.byType(WorkspaceFilesPage), findsOneWidget);
++      expect(ws.calls, contains('list assets'));
++    });
++
++    testWidgets('a regular file returns false and does not navigate', (tester) async {
++      final ws = MemoryWorkspace(files: {'a.txt': 'hello'});
++      final (handled, _) = await callRouter(tester, '/root/work/a.txt', workspace: ws);
++      expect(handled, isFalse);
++      expect(find.byType(WorkspaceFilesPage), findsNothing);
++      expect(ws.calls, contains('stat a.txt'));
++    });
++
++    testWidgets('a missing path returns false', (tester) async {
++      final (handled, _) = await callRouter(tester, '/root/work/nope');
++      expect(handled, isFalse);
++      expect(find.byType(WorkspaceFilesPage), findsNothing);
++    });
++
++    testWidgets('a directory outside the workspace shows guidance instead of navigating', (tester) async {
++      final ws = MemoryWorkspace();
++      ws.failures['list /other/project'] = DshRemoteException(
++        'workspace-file/outside-workspace',
++        'outside the workspace',
++        {'path': '/other/project'},
++      );
++      final (handled, _) = await callRouter(tester, '/other/project', workspace: ws);
++      expect(handled, isTrue);
++      expect(find.byType(WorkspaceFilesPage), findsNothing);
++      expect(find.text('不在工作区里'), findsOneWidget);
++      // Let the snack bar's auto-dismiss timer run out.
++      await tester.pump(const Duration(seconds: 5));
++    });
++  });
++
++  testWidgets('a file:// directory link in Markdown opens the browser', (tester) async {
++    final ws = MemoryWorkspace(folders: {'assets'});
++    await tester.pumpWidget(
++      filesApp(
++        const Scaffold(
++          body: MarkdownImageScope(
++            sessionId: 's1',
++            child: MarkdownBody(text: '[资源](file:///root/work/assets)', selectable: false),
++          ),
++        ),
++        ws,
++      ),
++    );
++    await pumpFrames(tester, 6);
++
++    tester.widget<GptMarkdown>(find.byType(GptMarkdown)).onLinkTap!('file:///root/work/assets', '');
++    await pumpFrames(tester, 10);
++
++    expect(find.byType(WorkspaceFilesPage), findsOneWidget);
++    expect(ws.calls, contains('list assets'));
++  });
++
++  testWidgets('a plain file name still opens the preview without asking the Host first', (tester) async {
++    final ws = MemoryWorkspace(files: {'notes.md': '# note'});
++    await tester.pumpWidget(
++      filesApp(
++        const Scaffold(
++          body: MarkdownImageScope(
++            sessionId: 's1',
++            child: MarkdownBody(text: '[笔记](notes.md)', selectable: false),
++          ),
++        ),
++        ws,
++      ),
++    );
++    await pumpFrames(tester, 6);
++
++    tester.widget<GptMarkdown>(find.byType(GptMarkdown)).onLinkTap!('notes.md', '');
++
++    // The preview is pushed without a stat/list round trip, as before.
++    expect(ws.calls, isEmpty);
++    expect(find.byType(WorkspaceFilesPage), findsNothing);
++    // Unmount before the preview builds: this checks dispatch without
++    // file bytes or platform channels.
++    await tester.pumpWidget(const SizedBox.shrink());
++    expect(tester.takeException(), isNull);
++  });
++}
+-- 
+2.55.0.windows.5
+
