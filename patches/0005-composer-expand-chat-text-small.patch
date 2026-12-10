@@ -1,0 +1,386 @@
+From ea364e02ad9fcf472675a2776e5097c88fe0c802 Mon Sep 17 00:00:00 2001
+From: miao <18757758186@163.com>
+Date: Thu, 10 Dec 2026 12:48:53 +0800
+Subject: [PATCH] =?UTF-8?q?feat(chat):=20=E8=BE=93=E5=85=A5=E6=A1=86?=
+ =?UTF-8?q?=E5=8F=AF=E5=B1=95=E5=BC=80=E6=95=B4=E5=B1=8F=E7=BC=96=E8=BE=91?=
+ =?UTF-8?q?=E3=80=81=E5=AF=B9=E8=AF=9D=E5=AD=97=E5=8F=B7=E5=A2=9E=E5=8A=A0?=
+ =?UTF-8?q?=E6=9B=B4=E5=B0=8F=E6=A1=A3?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- #3006 输入框右侧展开键→整屏编辑，写完带回输入框
+- #3159 对话字号新增更小一档(0.75≈12px)，放宽下限
+---
+ app/lib/l10n/app_en.arb                    |  2 +
+ app/lib/l10n/app_zh.arb                    |  2 +
+ app/lib/l10n/gen/app_localizations.dart    | 12 +++
+ app/lib/l10n/gen/app_localizations_en.dart |  6 ++
+ app/lib/l10n/gen/app_localizations_zh.dart |  6 ++
+ app/lib/l10n/parts/chat_en.arb             |  1 +
+ app/lib/l10n/parts/chat_zh.arb             |  1 +
+ app/lib/l10n/parts/state_en.arb            |  1 +
+ app/lib/l10n/parts/state_zh.arb            |  1 +
+ app/lib/state/settings_state.dart          |  1 +
+ app/lib/ui/chat/composer.dart              | 93 ++++++++++++++++++++++
+ app/test/chat/composer_expand_test.dart    | 36 +++++++++
+ app/test/state/chat_text_scales_test.dart  | 11 +++
+ 13 files changed, 173 insertions(+)
+ create mode 100644 app/test/chat/composer_expand_test.dart
+ create mode 100644 app/test/state/chat_text_scales_test.dart
+
+diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
+index 1fd2b83..22db617 100644
+--- a/app/lib/l10n/app_en.arb
++++ b/app/lib/l10n/app_en.arb
+@@ -1422,6 +1422,7 @@
+   "chatImageSavedToPhotos": "Saved to Photos",
+   "chatShareFailed": "Couldn’t open sharing",
+   "chatSubmit": "Submit",
++  "chatExpandEditor": "Expand editor",
+   "chatSelectText": "Select text",
+   "chatRegenerate": "Regenerate",
+   "chatPreviousReplyVersion": "Previous reply version",
+@@ -6848,6 +6849,7 @@
+   "stateOpenPage": "Open web page",
+   "stateWebSearch": "Web search",
+   "stateAlertQuestion": "A question for you",
++  "stateSizeTiny": "Smaller",
+   "stateSizeSmall": "Small",
+   "stateSizeStandard": "Standard",
+   "stateSizeLarge": "Large",
+diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
+index 16fbe09..43a653b 100644
+--- a/app/lib/l10n/app_zh.arb
++++ b/app/lib/l10n/app_zh.arb
+@@ -2870,6 +2870,7 @@
+   "chatImageSavedToPhotos": "已保存到相册",
+   "chatShareFailed": "无法打开分享",
+   "chatSubmit": "提交",
++  "chatExpandEditor": "展开编辑",
+   "chatSelectText": "选择文字",
+   "chatRegenerate": "重新回答",
+   "chatPreviousReplyVersion": "上一版回答",
+@@ -13368,6 +13369,7 @@
+   "stateOpenPage": "打开网页",
+   "stateWebSearch": "联网搜索",
+   "stateAlertQuestion": "问你一个问题",
++  "stateSizeTiny": "更小",
+   "stateSizeSmall": "小",
+   "stateSizeStandard": "标准",
+   "stateSizeLarge": "大",
+diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
+index 32e987c..189e687 100644
+--- a/app/lib/l10n/gen/app_localizations.dart
++++ b/app/lib/l10n/gen/app_localizations.dart
+@@ -8624,6 +8624,12 @@ abstract class L10n {
+   /// **'提交'**
+   String get chatSubmit;
+ 
++  /// No description provided for @chatExpandEditor.
++  ///
++  /// In zh, this message translates to:
++  /// **'展开编辑'**
++  String get chatExpandEditor;
++
+   /// No description provided for @chatSelectText.
+   ///
+   /// In zh, this message translates to:
+@@ -41202,6 +41208,12 @@ abstract class L10n {
+   /// **'问你一个问题'**
+   String get stateAlertQuestion;
+ 
++  /// No description provided for @stateSizeTiny.
++  ///
++  /// In zh, this message translates to:
++  /// **'更小'**
++  String get stateSizeTiny;
++
+   /// No description provided for @stateSizeSmall.
+   ///
+   /// In zh, this message translates to:
+diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
+index 91a401f..81feaa7 100644
+--- a/app/lib/l10n/gen/app_localizations_en.dart
++++ b/app/lib/l10n/gen/app_localizations_en.dart
+@@ -4944,6 +4944,9 @@ class L10nEn extends L10n {
+   @override
+   String get chatSubmit => 'Submit';
+ 
++  @override
++  String get chatExpandEditor => 'Expand editor';
++
+   @override
+   String get chatSelectText => 'Select text';
+ 
+@@ -23627,6 +23630,9 @@ class L10nEn extends L10n {
+   @override
+   String get stateAlertQuestion => 'A question for you';
+ 
++  @override
++  String get stateSizeTiny => 'Smaller';
++
+   @override
+   String get stateSizeSmall => 'Small';
+ 
+diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
+index 29418fd..36c082e 100644
+--- a/app/lib/l10n/gen/app_localizations_zh.dart
++++ b/app/lib/l10n/gen/app_localizations_zh.dart
+@@ -4657,6 +4657,9 @@ class L10nZh extends L10n {
+   @override
+   String get chatSubmit => '提交';
+ 
++  @override
++  String get chatExpandEditor => '展开编辑';
++
+   @override
+   String get chatSelectText => '选择文字';
+ 
+@@ -22400,6 +22403,9 @@ class L10nZh extends L10n {
+   @override
+   String get stateAlertQuestion => '问你一个问题';
+ 
++  @override
++  String get stateSizeTiny => '更小';
++
+   @override
+   String get stateSizeSmall => '小';
+ 
+diff --git a/app/lib/l10n/parts/chat_en.arb b/app/lib/l10n/parts/chat_en.arb
+index eaa2514..4834ccd 100644
+--- a/app/lib/l10n/parts/chat_en.arb
++++ b/app/lib/l10n/parts/chat_en.arb
+@@ -244,6 +244,7 @@
+   "chatImageSavedToPhotos": "Saved to Photos",
+   "chatShareFailed": "Couldn’t open sharing",
+   "chatSubmit": "Submit",
++  "chatExpandEditor": "Expand editor",
+   "chatSelectText": "Select text",
+   "chatRegenerate": "Regenerate",
+   "chatPreviousReplyVersion": "Previous reply version",
+diff --git a/app/lib/l10n/parts/chat_zh.arb b/app/lib/l10n/parts/chat_zh.arb
+index 06c4723..2af949b 100644
+--- a/app/lib/l10n/parts/chat_zh.arb
++++ b/app/lib/l10n/parts/chat_zh.arb
+@@ -539,6 +539,7 @@
+   "chatImageSavedToPhotos": "已保存到相册",
+   "chatShareFailed": "无法打开分享",
+   "chatSubmit": "提交",
++  "chatExpandEditor": "展开编辑",
+   "chatSelectText": "选择文字",
+   "chatRegenerate": "重新回答",
+   "chatPreviousReplyVersion": "上一版回答",
+diff --git a/app/lib/l10n/parts/state_en.arb b/app/lib/l10n/parts/state_en.arb
+index cba29ab..69498dd 100644
+--- a/app/lib/l10n/parts/state_en.arb
++++ b/app/lib/l10n/parts/state_en.arb
+@@ -37,6 +37,7 @@
+   "stateOpenPage": "Open web page",
+   "stateWebSearch": "Web search",
+   "stateAlertQuestion": "A question for you",
++  "stateSizeTiny": "Smaller",
+   "stateSizeSmall": "Small",
+   "stateSizeStandard": "Standard",
+   "stateSizeLarge": "Large",
+diff --git a/app/lib/l10n/parts/state_zh.arb b/app/lib/l10n/parts/state_zh.arb
+index 0fc99fd..ab82c82 100644
+--- a/app/lib/l10n/parts/state_zh.arb
++++ b/app/lib/l10n/parts/state_zh.arb
+@@ -37,6 +37,7 @@
+   "stateOpenPage": "打开网页",
+   "stateWebSearch": "联网搜索",
+   "stateAlertQuestion": "问你一个问题",
++  "stateSizeTiny": "更小",
+   "stateSizeSmall": "小",
+   "stateSizeStandard": "标准",
+   "stateSizeLarge": "大",
+diff --git a/app/lib/state/settings_state.dart b/app/lib/state/settings_state.dart
+index 33aca23..9abb9f2 100644
+--- a/app/lib/state/settings_state.dart
++++ b/app/lib/state/settings_state.dart
+@@ -132,6 +132,7 @@ class AppSettings {
+ 
+ /// Chat text sizes offered in settings: (scale, label).
+ List<(double, String)> get chatTextScales => [
++  (0.75, appL10n.stateSizeTiny),
+   (0.9, appL10n.stateSizeSmall),
+   (1.0, appL10n.stateSizeStandard),
+   (1.15, appL10n.stateSizeLarge),
+diff --git a/app/lib/ui/chat/composer.dart b/app/lib/ui/chat/composer.dart
+index ffd76cc..32d5d66 100644
+--- a/app/lib/ui/chat/composer.dart
++++ b/app/lib/ui/chat/composer.dart
+@@ -483,6 +483,18 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
+     voice.start();
+   }
+ 
++  /// 输入框在窄条里写长文很憋屈:展开成一整屏写,写完把内容放回输入框。
++  Future<void> _expandEditor() async {
++    final controller = widget.controller;
++    final text = await showDialog<String>(
++      context: context,
++      builder: (context) => _ExpandedEditor(initial: controller.text),
++    );
++    if (text != null && mounted) {
++      controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
++    }
++  }
++
+   @override
+   Widget build(BuildContext context) {
+     final l10n = context.l10n;
+@@ -605,6 +617,22 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
+                     ),
+                     filled: false,
+                     isDense: true,
++                    suffixIcon: !dictating && !empty
++                        ? Semantics(
++                            button: true,
++                            label: l10n.chatExpandEditor,
++                            child: GestureDetector(
++                              key: const ValueKey('composer-expand'),
++                              behavior: HitTestBehavior.opaque,
++                              onTap: _expandEditor,
++                              child: Padding(
++                                padding: const EdgeInsetsDirectional.only(start: 6, end: 2),
++                                child: Icon(Icons.open_in_full, size: 15, color: dsh.textTertiary),
++                              ),
++                            ),
++                          )
++                        : null,
++                    suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                     border: InputBorder.none,
+                     enabledBorder: InputBorder.none,
+                     focusedBorder: InputBorder.none,
+@@ -1203,3 +1231,68 @@ class _FluidKeySwap extends StatelessWidget {
+     },
+   );
+ }
++
++/// 输入框的「展开编辑」:一整屏写长文,写完把内容放回输入框。
++class _ExpandedEditor extends StatefulWidget {
++  const _ExpandedEditor({required this.initial});
++
++  final String initial;
++
++  @override
++  State<_ExpandedEditor> createState() => _ExpandedEditorState();
++}
++
++class _ExpandedEditorState extends State<_ExpandedEditor> {
++  late final TextEditingController _controller = TextEditingController(text: widget.initial);
++  final _focus = FocusNode();
++
++  @override
++  void initState() {
++    super.initState();
++    WidgetsBinding.instance.addPostFrameCallback((_) {
++      if (mounted) _focus.requestFocus();
++    });
++  }
++
++  @override
++  void dispose() {
++    _controller.dispose();
++    _focus.dispose();
++    super.dispose();
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final l10n = context.l10n;
++    final theme = Theme.of(context);
++    return Scaffold(
++      appBar: AppBar(
++        title: Text(l10n.chatExpandEditor),
++        actions: [
++          TextButton(
++            key: const ValueKey('composer-expand-done'),
++            onPressed: () => Navigator.pop(context, _controller.text),
++            child: Text(l10n.commonDone),
++          ),
++        ],
++      ),
++      body: SafeArea(
++        child: Padding(
++          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
++          child: TextField(
++            controller: _controller,
++            focusNode: _focus,
++            expands: true,
++            maxLines: null,
++            minLines: null,
++            textAlignVertical: TextAlignVertical.top,
++            keyboardType: TextInputType.multiline,
++            textCapitalization: TextCapitalization.sentences,
++            style: theme.textTheme.bodyLarge?.copyWith(fontSize: _fontSize, height: _lineHeight),
++            decoration: const InputDecoration(border: InputBorder.none),
++          ),
++        ),
++      ),
++    );
++  }
++}
+diff --git a/app/test/chat/composer_expand_test.dart b/app/test/chat/composer_expand_test.dart
+new file mode 100644
+index 0000000..75d90f0
+--- /dev/null
++++ b/app/test/chat/composer_expand_test.dart
+@@ -0,0 +1,36 @@
++import 'package:dsh_app/state/chat_state.dart';
++import 'package:dsh_app/ui/chat/chat_screen.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++import 'support/harness.dart';
++
++/// #3006 输入框展开:点输入框右侧的展开键,进整屏编辑,写完点「完成」把内容带回输入框。
++void main() {
++  setUpAll(loadTestFonts);
++
++  testWidgets('expand opens a full-screen editor and writes the text back', (tester) async {
++    final harness = ChatHarness(session: 's1', states: {'s1': const ChatState(items: [], loading: false)});
++    usePhoneView(tester);
++    await tester.pumpWidget(testApp(const ChatScreen(), overrides: harness.overrides));
++    await pumpFrames(tester, 6);
++
++    // Type into the composer; the expand affordance appears once there is text.
++    await tester.enterText(find.byType(TextField).first, '一段准备写长的提示词');
++    await tester.pump();
++    expect(find.byKey(const ValueKey('composer-expand')), findsOneWidget);
++    await tester.tap(find.byKey(const ValueKey('composer-expand')));
++    await pumpFrames(tester, 4);
++
++    // The editor is a second field; edit it and confirm.
++    expect(find.byType(TextField), findsWidgets);
++    await tester.enterText(find.byType(TextField).last, '一段准备写长的提示词，改得更长一些');
++    await tester.tap(find.byKey(const ValueKey('composer-expand-done')));
++    await pumpFrames(tester, 4);
++
++    expect(
++      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
++      '一段准备写长的提示词，改得更长一些',
++    );
++  });
++}
+diff --git a/app/test/state/chat_text_scales_test.dart b/app/test/state/chat_text_scales_test.dart
+new file mode 100644
+index 0000000..16393d0
+--- /dev/null
++++ b/app/test/state/chat_text_scales_test.dart
+@@ -0,0 +1,11 @@
++import 'package:dsh_app/state/settings_state.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++/// #3159 对话字号放宽下限:多一档更小(0.75 ≈ 12px),高 DPI 长文一屏能多看点。
++void main() {
++  test('chat text sizes now go down to a smaller step', () {
++    final scales = [for (final s in chatTextScales) s.$1];
++    expect(scales.first, 0.75);
++    expect(scales, containsAll(<double>[0.75, 0.9, 1.0, 1.15, 1.3]));
++  });
++}
+-- 
+2.55.0.windows.5
+
