@@ -1,0 +1,877 @@
+From af3f9e4a65b3f98baf949c391d51f426d382f9e3 Mon Sep 17 00:00:00 2001
+From: miao <18757758186@163.com>
+Date: Fri, 11 Dec 2026 04:40:16 +0800
+Subject: [PATCH] =?UTF-8?q?feat(plugins):=20=E6=8F=92=E4=BB=B6=E8=83=B6?=
+ =?UTF-8?q?=E5=9B=8A/=E6=8C=89=E9=92=AE/=E7=8A=B6=E6=80=81=E6=9D=A1?=
+ =?UTF-8?q?=E6=8C=89=20ui.json=20=E6=98=BE=E9=9A=90=E6=8E=92=E5=BA=8F?=
+ =?UTF-8?q?=E4=B8=8E=E5=B0=BA=E5=AF=B8=E6=A1=A3=20(#3179)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+把 ui.json 的 plugins.<package>.{capsule|button|status} 落到渲染：胶囊行按 visible 隐藏、order 排序、size 三档（small/standard/large，高度/内边距/字号有差异）；状态条同样隐藏/排序/缩放；message 长按菜单按 button 隐藏与排序插件组（行几何由共享 MenuSheet 固定，尺寸档本阶段只影响胶囊与状态条）。全局密度 compact 把未配置的默认档降一档（standard→small），comfortable 保持 standard，显式配置优先。未配置插件保持原有外观与顺序。补纯映射与 widget 测试。
+---
+ .../ui/plugins/native/composer_capsules.dart  |  86 ++++-
+ app/lib/ui/plugins/native/composer_strip.dart |  60 +++-
+ .../plugins/native/message_plugin_menu.dart   |  16 +-
+ .../ui/plugins/native/plugin_ui_config.dart   |  53 ++++
+ .../message_menu_plugin_controls_test.dart    | 112 +++++++
+ .../plugins/native/plugin_ui_config_test.dart | 293 ++++++++++++++++++
+ 6 files changed, 596 insertions(+), 24 deletions(-)
+ create mode 100644 app/lib/ui/plugins/native/plugin_ui_config.dart
+ create mode 100644 app/test/plugins/native/message_menu_plugin_controls_test.dart
+ create mode 100644 app/test/plugins/native/plugin_ui_config_test.dart
+
+diff --git a/app/lib/ui/plugins/native/composer_capsules.dart b/app/lib/ui/plugins/native/composer_capsules.dart
+index 7643c71..c5da1bc 100644
+--- a/app/lib/ui/plugins/native/composer_capsules.dart
++++ b/app/lib/ui/plugins/native/composer_capsules.dart
+@@ -10,6 +10,7 @@
+ // while the capsules scroll: one row above the composer, not two.
+ 
+ import 'dart:async';
++import 'dart:math' as math;
+ 
+ import 'package:dsh_client/dsh_client.dart' show DshGoScope;
+ import 'package:flutter/material.dart';
+@@ -27,12 +28,21 @@ import '../../theme/app_icons.dart';
+ import '../../theme/theme.dart';
+ import 'chat_plugins_sheet.dart';
+ import 'native_taps.dart';
++import 'plugin_ui_config.dart';
+ import 'rise_reveal.dart';
+ 
+ /// One capsule.
+ @immutable
+ class CapsuleItem {
+-  const CapsuleItem({required this.id, required this.label, this.icon, this.source, this.busyKey, required this.onTap});
++  const CapsuleItem({
++    required this.id,
++    required this.label,
++    this.icon,
++    this.source,
++    this.busyKey,
++    required this.onTap,
++    this.size = UiPluginControlSize.standard,
++  });
+ 
+   /// Stable across rebuilds (`ui:2`, `<package>#<id>`).
+   final String id;
+@@ -46,9 +56,13 @@ class CapsuleItem {
+   /// that never waits.
+   final String? busyKey;
+   final VoidCallback onTap;
++
++  /// ui.json's `plugins.<package>.capsule.size`, after the density mapping.
++  final UiPluginControlSize size;
+ }
+ 
+-/// Capsule geometry, shared with the geometry tests.
++/// Capsule geometry, shared with the geometry tests. `standard` keeps the
++/// original metrics; `small` / `large` are one step down and up.
+ abstract final class CapsuleMetrics {
+   static const height = 34.0;
+ 
+@@ -62,6 +76,30 @@ abstract final class CapsuleMetrics {
+ 
+   /// Between the row and the composer (the banners' rhythm).
+   static const below = 8.0;
++
++  static double heightFor(UiPluginControlSize size) => switch (size) {
++    UiPluginControlSize.small => 28.0,
++    UiPluginControlSize.standard => 34.0,
++    UiPluginControlSize.large => 40.0,
++  };
++
++  static double insetFor(UiPluginControlSize size) => switch (size) {
++    UiPluginControlSize.small => 10.0,
++    UiPluginControlSize.standard => 14.0,
++    UiPluginControlSize.large => 18.0,
++  };
++
++  static double iconFor(UiPluginControlSize size) => switch (size) {
++    UiPluginControlSize.small => 14.0,
++    UiPluginControlSize.standard => 16.0,
++    UiPluginControlSize.large => 18.0,
++  };
++
++  static double fontSizeFor(UiPluginControlSize size) => switch (size) {
++    UiPluginControlSize.small => 11.0,
++    UiPluginControlSize.standard => 12.0,
++    UiPluginControlSize.large => 14.0,
++  };
+ }
+ 
+ /// A glass capsule: an optional icon and a label, the same air left and
+@@ -79,7 +117,13 @@ class ComposerCapsule extends ConsumerWidget {
+   Widget build(BuildContext context, WidgetRef ref) {
+     final theme = Theme.of(context);
+     final colors = theme.colorScheme;
+-    final style = theme.textTheme.labelMedium?.copyWith(color: colors.onSurface, fontWeight: FontWeight.w500);
++    final size = item.size;
++    final height = CapsuleMetrics.heightFor(size);
++    final style = theme.textTheme.labelMedium?.copyWith(
++      color: colors.onSurface,
++      fontWeight: FontWeight.w500,
++      fontSize: CapsuleMetrics.fontSizeFor(size),
++    );
+     final source = item.source;
+     final key = item.busyKey;
+     final work = key == null ? null : ref.watch(nativeWorkOfProvider(key));
+@@ -107,7 +151,7 @@ class ComposerCapsule extends ConsumerWidget {
+             : null,
+         onTap: busy ? cancel : item.onTap,
+         child: SizedBox(
+-          height: CapsuleMetrics.height,
++          height: height,
+           child: Stack(
+             alignment: Alignment.center,
+             children: [
+@@ -115,12 +159,12 @@ class ComposerCapsule extends ConsumerWidget {
+                 opacity: busy ? 0 : 1,
+                 duration: duration,
+                 child: Padding(
+-                  padding: const EdgeInsets.symmetric(horizontal: CapsuleMetrics.inset),
++                  padding: EdgeInsets.symmetric(horizontal: CapsuleMetrics.insetFor(size)),
+                   child: Row(
+                     mainAxisSize: MainAxisSize.min,
+                     children: [
+                       if (item.icon case final icon?) ...[
+-                        Icon(icon, size: CapsuleMetrics.icon, color: colors.onSurfaceVariant),
++                        Icon(icon, size: CapsuleMetrics.iconFor(size), color: colors.onSurfaceVariant),
+                         const SizedBox(width: CapsuleMetrics.iconGap),
+                       ],
+                       Text(item.label, maxLines: 1, softWrap: false, style: style),
+@@ -172,19 +216,22 @@ class ComposerCapsuleRow extends StatelessWidget {
+   @override
+   Widget build(BuildContext context) {
+     final leading = this.leading;
++    final rowHeight = items.isEmpty
++        ? CapsuleMetrics.height
++        : items.map((i) => CapsuleMetrics.heightFor(i.size)).reduce(math.max);
+     return Padding(
+       padding: const EdgeInsets.only(bottom: CapsuleMetrics.below),
+       child: SizedBox(
+-        height: CapsuleMetrics.height,
++        height: rowHeight,
+         child: leading == null
+-            ? _band(left: bleed)
++            ? _band(left: bleed, height: rowHeight)
+             : Row(
+                 children: [
+                   leading,
+                   if (items.isNotEmpty) ...[
+                     const SizedBox(width: CapsuleMetrics.gap),
+                     // Under the pinned pills nothing slides: the band starts here.
+-                    Expanded(child: _band(left: 0)),
++                    Expanded(child: _band(left: 0, height: rowHeight)),
+                   ],
+                 ],
+               ),
+@@ -192,13 +239,13 @@ class ComposerCapsuleRow extends StatelessWidget {
+     );
+   }
+ 
+-  Widget _band({required double left}) => LayoutBuilder(
++  Widget _band({required double left, required double height}) => LayoutBuilder(
+     builder: (context, constraints) => OverflowBox(
+       alignment: left == bleed ? Alignment.center : Alignment.centerLeft,
+       minWidth: constraints.maxWidth + left + bleed,
+       maxWidth: constraints.maxWidth + left + bleed,
+-      minHeight: CapsuleMetrics.height + 2 * shadowRoom,
+-      maxHeight: CapsuleMetrics.height + 2 * shadowRoom,
++      minHeight: height + 2 * shadowRoom,
++      maxHeight: height + 2 * shadowRoom,
+       child: BackdropGroup(
+         child: HorizontalEdgeFade(
+           child: SingleChildScrollView(
+@@ -234,7 +281,19 @@ List<CapsuleItem> composerCapsules(
+     if (q.action is UiCommandAction && sessionId == null) continue;
+     items.add(CapsuleItem(id: 'ui:$i', label: q.label, onTap: () => unawaited(runUiAction(context, ref, q.action))));
+   }
+-  for (final a in plugins) {
++  final overrides = ref.watch(uiOverridesProvider);
++  final density = ref.watch(uiDensityProvider).value;
++  final visible = [
++    for (final a in plugins)
++      if (pluginSurfaceVisibleFor(overrides, a.package, UiPluginControlKind.capsule)) a,
++  ];
++  final ordered = orderPluginSurfaces(
++    overrides,
++    visible,
++    (a) => a.package,
++    UiPluginControlKind.capsule,
++  );
++  for (final a in ordered) {
+     if (items.length >= NativeLimits.capsulesTotal) break;
+     items.add(
+       CapsuleItem(
+@@ -243,6 +302,7 @@ List<CapsuleItem> composerCapsules(
+         icon: a.icon,
+         source: ref.read(nativePluginTitleProvider(a.package)),
+         busyKey: a.effects.isEmpty ? nativeControlKey(a.package, a.surface, a.id) : null,
++        size: pluginRenderSizeFor(overrides, density, a.package, UiPluginControlKind.capsule),
+         onTap: () => unawaited(runNativeAction(context, ref, a, scope: DshGoScope(sessionId: sessionId))),
+       ),
+     );
+diff --git a/app/lib/ui/plugins/native/composer_strip.dart b/app/lib/ui/plugins/native/composer_strip.dart
+index 7f01f62..58cb3c4 100644
+--- a/app/lib/ui/plugins/native/composer_strip.dart
++++ b/app/lib/ui/plugins/native/composer_strip.dart
+@@ -16,15 +16,19 @@ import '../../../plugins/native/native_state.dart';
+ import '../../../plugins/native/native_surface.dart';
+ import '../../../state/android_features.dart';
+ import '../../../state/plugins_state.dart';
++import '../../../ui_config/ui_config_model.dart';
++import '../../../ui_config/ui_config_state.dart';
+ import '../../pets/pet_perch.dart';
+ import '../../theme/theme.dart';
+ import '../plugin_widgets.dart' show PluginAvatar;
+ import 'native_panel.dart';
+ import 'native_taps.dart';
+ import 'native_tone.dart';
++import 'plugin_ui_config.dart';
+ import 'rise_reveal.dart';
+ 
+-/// Strip geometry, shared with the geometry tests.
++/// Strip geometry, shared with the geometry tests. `standard` keeps the
++/// original metrics; `small` / `large` are one step down and up.
+ abstract final class StripMetrics {
+   /// The activity strip's height.
+   static const height = 36.0;
+@@ -46,6 +50,24 @@ abstract final class StripMetrics {
+ 
+   /// Lines subscribed at once (the rest wait their turn).
+   static const live = 4;
++
++  static double heightFor(UiPluginControlSize size) => switch (size) {
++    UiPluginControlSize.small => 30.0,
++    UiPluginControlSize.standard => 36.0,
++    UiPluginControlSize.large => 42.0,
++  };
++
++  static double iconFor(UiPluginControlSize size) => switch (size) {
++    UiPluginControlSize.small => 16.0,
++    UiPluginControlSize.standard => 20.0,
++    UiPluginControlSize.large => 24.0,
++  };
++
++  static double fontSizeFor(UiPluginControlSize size) => switch (size) {
++    UiPluginControlSize.small => 11.0,
++    UiPluginControlSize.standard => 12.0,
++    UiPluginControlSize.large => 14.0,
++  };
+ }
+ 
+ /// The status line itself: the plugin's icon and its line.
+@@ -59,6 +81,7 @@ class ComposerStrip extends ConsumerWidget {
+     this.avatar,
+     this.tone,
+     this.onTap,
++    this.size = UiPluginControlSize.standard,
+   });
+ 
+   final String package;
+@@ -78,12 +101,17 @@ class ComposerStrip extends ConsumerWidget {
+   final String? tone;
+   final VoidCallback? onTap;
+ 
++  /// ui.json's `plugins.<package>.status.size`, after the density mapping.
++  final UiPluginControlSize size;
++
+   @override
+   Widget build(BuildContext context, WidgetRef ref) {
+     final theme = Theme.of(context);
+     final dsh = DshColors.of(context);
+     final glyph = nativeIcon(icon);
+     final color = nativeToneColor(dsh, tone) ?? theme.colorScheme.onSurface;
++    final height = StripMetrics.heightFor(size);
++    final mark = StripMetrics.iconFor(size);
+     return Semantics(
+       button: onTap != null,
+       label: '$title $text',
+@@ -97,17 +125,17 @@ class ComposerStrip extends ConsumerWidget {
+             : null,
+         onTap: onTap,
+         child: SizedBox(
+-          height: StripMetrics.height,
++          height: height,
+           child: Padding(
+-            padding: const EdgeInsets.fromLTRB(StripMetrics.iconInset, 0, StripMetrics.end, 0),
++            padding: EdgeInsets.fromLTRB((height - mark) / 2, 0, StripMetrics.end, 0),
+             child: Row(
+               children: [
+                 SizedBox.square(
+                   key: const ValueKey('strip-mark'),
+-                  dimension: StripMetrics.icon,
++                  dimension: mark,
+                   child: glyph != null
+-                      ? Icon(glyph, size: 16, color: dsh.textTertiary)
+-                      : PluginAvatar(name: package, title: title, icon: avatar, size: StripMetrics.icon),
++                      ? Icon(glyph, size: mark - 4, color: dsh.textTertiary)
++                      : PluginAvatar(name: package, title: title, icon: avatar, size: mark),
+                 ),
+                 const SizedBox(width: StripMetrics.iconGap),
+                 Expanded(
+@@ -122,7 +150,11 @@ class ComposerStrip extends ConsumerWidget {
+                       softWrap: false,
+                       overflow: TextOverflow.ellipsis,
+                       style: AppType.tabular(
+-                        theme.textTheme.labelMedium!.copyWith(color: color, fontWeight: FontWeight.w500),
++                        theme.textTheme.labelMedium!.copyWith(
++                          color: color,
++                          fontWeight: FontWeight.w500,
++                          fontSize: StripMetrics.fontSizeFor(size),
++                        ),
+                       ),
+                     ),
+                   ),
+@@ -248,7 +280,18 @@ class _ComposerStripSlotState extends ConsumerState<ComposerStripSlot> with Widg
+ 
+   @override
+   Widget build(BuildContext context) {
+-    final strips = ref.watch(nativeStripsProvider).take(StripMetrics.live).toList();
++    final overrides = ref.watch(uiOverridesProvider);
++    final density = ref.watch(uiDensityProvider).value;
++    final visible = [
++      for (final strip in ref.watch(nativeStripsProvider))
++        if (pluginSurfaceVisibleFor(overrides, strip.package, UiPluginControlKind.status)) strip,
++    ];
++    final strips = orderPluginSurfaces(
++      overrides,
++      visible,
++      (s) => s.package,
++      UiPluginControlKind.status,
++    ).take(StripMetrics.live).toList();
+     final scope = DshGoScope(sessionId: widget.sessionId);
+     // Every line is live (one subscription each); the ones with something
+     // to say take turns.
+@@ -296,6 +339,7 @@ class _ComposerStripSlotState extends ConsumerState<ComposerStripSlot> with Widg
+               avatar: bundle?.meta?.icon,
+               tone: last.tone,
+               text: last.text,
++              size: pluginRenderSizeFor(overrides, density, package, UiPluginControlKind.status),
+               onTap: opens || last.strip.tappable ? () => _tap(last.strip) : null,
+             ),
+           ),
+diff --git a/app/lib/ui/plugins/native/message_plugin_menu.dart b/app/lib/ui/plugins/native/message_plugin_menu.dart
+index 6b78189..1cd039c 100644
+--- a/app/lib/ui/plugins/native/message_plugin_menu.dart
++++ b/app/lib/ui/plugins/native/message_plugin_menu.dart
+@@ -10,24 +10,34 @@ import 'package:flutter/widgets.dart';
+ 
+ import '../../../plugins/native/native_state.dart';
+ import '../../../state/chat_state.dart';
++import '../../../ui_config/ui_config_model.dart';
++import '../../../ui_config/ui_config_state.dart';
+ import '../../chat/widgets/message_menu.dart';
+ import '../../theme/app_icons.dart';
+ import 'native_taps.dart';
++import 'plugin_ui_config.dart';
+ 
+ /// The plugin groups of [item]'s menu: none outside the chat screen, for a
+-/// reply the host hasn't saved yet, or without plugins.
++/// reply the host hasn't saved yet, or without plugins. ui.json's
++/// `plugins.<package>.button` hides a plugin's group and orders the groups;
++/// the group rows' geometry is the shared [MenuSheet]'s (not plugin-specific).
+ List<MenuGroup> nativeMessageMenuGroups(BuildContext context, AssistantChatItem item, {String? text}) {
+   final scope = NativeComposerScope.of(context);
+   final sessionId = scope?.host.sessionId;
+   if (scope == null || sessionId == null) return const [];
+   final ref = scope.ref;
+-  final plugins = ref.read(nativeMessageActionsProvider);
++  final overrides = ref.read(uiOverridesProvider);
++  final plugins = [
++    for (final plugin in ref.read(nativeMessageActionsProvider))
++      if (pluginSurfaceVisibleFor(overrides, plugin.package, UiPluginControlKind.button)) plugin,
++  ];
+   if (plugins.isEmpty) return const [];
++  final ordered = orderPluginSurfaces(overrides, plugins, (p) => p.package, UiPluginControlKind.button);
+   final messageId = ref.read(chatProvider(sessionId).notifier).replyMessageId(item);
+   if (messageId == null) return const [];
+   final target = DshGoScope(sessionId: sessionId, messageId: messageId);
+   return [
+-    for (final plugin in plugins)
++    for (final plugin in ordered)
+       MenuGroup(
+         title: ref.read(nativePluginTitleProvider(plugin.package)),
+         items: [
+diff --git a/app/lib/ui/plugins/native/plugin_ui_config.dart b/app/lib/ui/plugins/native/plugin_ui_config.dart
+new file mode 100644
+index 0000000..cdf77dd
+--- /dev/null
++++ b/app/lib/ui/plugins/native/plugin_ui_config.dart
+@@ -0,0 +1,53 @@
++// How ui.json's per-plugin controls (`plugins.<package>.{capsule|button|status}`,
++// parsed in ui_config) meet the plugin surfaces, and how the global density
++// shifts the size tiers. Pure functions over [UiOverrides] + [UiDensity] so the
++// mapping is testable without a widget tree; the widgets read the providers and
++// call these.
++
++import '../../../ui_config/ui_config_model.dart';
++import '../../../ui_config/ui_config_state.dart';
++
++/// The size a plugin surface renders at:
++/// * ui.json's own tier wins when set;
++/// * otherwise the global density shifts the default one step down in
++///   `compact` (standard → small) and keeps `standard` in `comfortable`.
++UiPluginControlSize pluginRenderSizeFor(
++  UiOverrides overrides,
++  UiDensity density,
++  String package,
++  UiPluginControlKind kind,
++) {
++  final configured = overrides.config.pluginControl(package, kind)?.size;
++  if (configured != null) return configured;
++  return density == UiDensity.compact ? UiPluginControlSize.small : UiPluginControlSize.standard;
++}
++
++/// Whether [package]'s [kind] stays visible (true when not configured).
++bool pluginSurfaceVisibleFor(UiOverrides overrides, String package, UiPluginControlKind kind) =>
++    overrides.config.pluginVisible(package, kind);
++
++/// The configured order of [package]'s [kind], or null (the plugin's own
++/// original order).
++int? pluginSurfaceOrderFor(UiOverrides overrides, String package, UiPluginControlKind kind) =>
++    overrides.config.pluginControl(package, kind)?.order;
++
++/// Stable order for plugin surfaces: entries with a configured order come
++/// first, ascending; unconfigured ones keep their original relative order.
++List<T> orderPluginSurfaces<T>(
++  UiOverrides overrides,
++  List<T> items,
++  String Function(T) package,
++  UiPluginControlKind kind,
++) {
++  final indexed = items.asMap().entries.toList();
++  indexed.sort((a, b) {
++    final ao = pluginSurfaceOrderFor(overrides, package(a.value), kind);
++    final bo = pluginSurfaceOrderFor(overrides, package(b.value), kind);
++    if (ao == null && bo == null) return a.key.compareTo(b.key);
++    if (ao == null) return 1;
++    if (bo == null) return -1;
++    final byOrder = ao.compareTo(bo);
++    return byOrder != 0 ? byOrder : a.key.compareTo(b.key);
++  });
++  return [for (final entry in indexed) entry.value];
++}
+diff --git a/app/test/plugins/native/message_menu_plugin_controls_test.dart b/app/test/plugins/native/message_menu_plugin_controls_test.dart
+new file mode 100644
+index 0000000..5f2029c
+--- /dev/null
++++ b/app/test/plugins/native/message_menu_plugin_controls_test.dart
+@@ -0,0 +1,112 @@
++// #3179 phase 2: ui.json's per-plugin button config (visible/order) lands in
++// the reply long-press menu's plugin groups. Row geometry is the shared
++// MenuSheet's; the size tier has no row-height hook there.
++
++import 'package:dsh_app/plugins/native/native_state.dart';
++import 'package:dsh_app/state/chat_state.dart';
++import 'package:dsh_app/state/hosts_state.dart';
++import 'package:dsh_app/state/plugins_state.dart';
++import 'package:dsh_app/ui/chat/widgets/assistant_message.dart';
++import 'package:dsh_app/ui/common/app_sheet.dart';
++import 'package:dsh_app/ui/plugins/native/native_composer_bar.dart';
++import 'package:dsh_app/ui_config/ui_config.dart';
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++import '../../chat/support/harness.dart';
++import 'support.dart';
++
++const _reply = AssistantChatItem(id: 'a18', seq: 18, text: '这是**回复**正文。', reasoning: '');
++
++Future<void> pumpReplyWith(
++  WidgetTester tester,
++  FakeBridge bridge,
++  UiConfig config,
++) async {
++  usePhoneView(tester);
++  final composer = FakeComposer();
++  const body = SingleChildScrollView(
++    padding: EdgeInsets.all(16),
++    child: AssistantMessage(item: _reply, showActions: true),
++  );
++  final chat = Column(
++    children: [
++      Expanded(child: body),
++      const NativeComposerBar(sessionId: 's1', visible: true),
++    ],
++  );
++  await tester.pumpWidget(
++    testApp(
++      Scaffold(body: SafeArea(child: withComposer(composer, chat))),
++      overrides: [
++        nativeBridgeProvider.overrideWithValue(bridge),
++        activeHostProvider.overrideWith(LocalHost.new),
++        installedPluginsProvider.overrideWith(() => FixedBundles(const [])),
++        chatProvider.overrideWith2(
++          (id) => FakeChatController(id, const ChatState(loading: false))..replyIds[18] = 'm18',
++        ),
++        uiOverridesProvider.overrideWithValue(UiOverrides(host: HostRef.local, config: config)),
++      ],
++    ),
++  );
++  await pumpFrames(tester);
++}
++
++Future<void> openMenu(WidgetTester tester) async {
++  await tester.longPress(find.textContaining('正文'));
++  await tester.pumpAndSettle();
++  await tester.tap(find.widgetWithText(TextSelectionToolbarTextButton, '更多'));
++  await tester.pumpAndSettle();
++}
++
++void main() {
++  setUpAll(loadTestFonts);
++  setUp(() => SharedPreferences.setMockInitialValues({}));
++
++  testWidgets('button config hides a plugin group and orders the rest', (tester) async {
++    final bridge = FakeBridge(
++      contributions([
++        quickPlugin(),
++        plugin('reader', title: '朗读助手', menu: [
++          {'id': 'read', 'label': '朗读'},
++        ]),
++      ]),
++    );
++    await pumpReplyWith(
++      tester,
++      bridge,
++      UiConfig(
++        pluginControls: {
++          'dsh-go-example-quick': {
++            UiPluginControlKind.button: const UiPluginControlSpec(visible: false),
++          },
++          'reader': {
++            UiPluginControlKind.button: const UiPluginControlSpec(order: 0),
++          },
++        },
++      ),
++    );
++    await openMenu(tester);
++    final groups = tester.widgetList<SheetGroup>(find.byType(SheetGroup)).map((g) => g.title).toList();
++    expect(groups, [null, '朗读助手'], reason: 'quick plugin hidden by its button config');
++    expect(find.text('要点'), findsNothing);
++    expect(find.text('朗读'), findsWidgets);
++  });
++
++  testWidgets('without button config every plugin group keeps its place', (tester) async {
++    final bridge = FakeBridge(
++      contributions([
++        quickPlugin(),
++        plugin('reader', title: '朗读助手', menu: [
++          {'id': 'read', 'label': '朗读'},
++        ]),
++      ]),
++    );
++    await pumpReplyWith(tester, bridge, const UiConfig());
++    await openMenu(tester);
++    final groups = tester.widgetList<SheetGroup>(find.byType(SheetGroup)).map((g) => g.title).toList();
++    expect(groups, [null, '快捷指令', '朗读助手']);
++  });
++}
+diff --git a/app/test/plugins/native/plugin_ui_config_test.dart b/app/test/plugins/native/plugin_ui_config_test.dart
+new file mode 100644
+index 0000000..a59b5b8
+--- /dev/null
++++ b/app/test/plugins/native/plugin_ui_config_test.dart
+@@ -0,0 +1,293 @@
++// #3179 phase 2: ui.json's per-plugin capsule/status controls land in the
++// capsule row and the status strip, with the density mapping shifting the
++// default size tier. Pure mapping tests plus widget tests over the real bar.
++
++import 'package:dsh_app/plugins/native/native_state.dart';
++import 'package:dsh_app/state/hosts_state.dart';
++import 'package:dsh_app/state/plugins_state.dart';
++import 'package:dsh_app/ui/plugins/native/composer_capsules.dart';
++import 'package:dsh_app/ui/plugins/native/composer_strip.dart';
++import 'package:dsh_app/ui/plugins/native/native_composer_bar.dart';
++import 'package:dsh_app/ui/plugins/native/plugin_ui_config.dart';
++import 'package:dsh_app/ui_config/ui_config.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++import '../../chat/support/harness.dart';
++import 'support.dart';
++
++void main() {
++  setUpAll(loadTestFonts);
++  setUp(() => SharedPreferences.setMockInitialValues({}));
++
++  UiOverrides overrides(Map<String, Map<UiPluginControlKind, UiPluginControlSpec>> controls) =>
++      UiOverrides(host: HostRef.local, config: UiConfig(pluginControls: controls));
++
++  test('density mapping and surface helpers', () {
++    final o = overrides({
++      'pkg': {
++        UiPluginControlKind.capsule: const UiPluginControlSpec(visible: false, order: 2, size: UiPluginControlSize.large),
++        UiPluginControlKind.button: const UiPluginControlSpec(order: 1),
++      },
++    });
++    expect(pluginSurfaceVisibleFor(o, 'pkg', UiPluginControlKind.capsule), isFalse);
++    expect(pluginSurfaceVisibleFor(o, 'pkg', UiPluginControlKind.status), isTrue);
++    expect(pluginSurfaceOrderFor(o, 'pkg', UiPluginControlKind.button), 1);
++    expect(pluginSurfaceOrderFor(o, 'pkg', UiPluginControlKind.status), isNull);
++    expect(
++      pluginRenderSizeFor(o, UiDensity.comfortable, 'pkg', UiPluginControlKind.capsule),
++      UiPluginControlSize.large,
++    );
++    expect(
++      pluginRenderSizeFor(o, UiDensity.compact, 'pkg', UiPluginControlKind.button),
++      UiPluginControlSize.small,
++      reason: 'unconfigured default steps down in compact',
++    );
++    expect(
++      pluginRenderSizeFor(o, UiDensity.comfortable, 'pkg', UiPluginControlKind.status),
++      UiPluginControlSize.standard,
++    );
++    expect(
++      pluginRenderSizeFor(o, UiDensity.compact, 'pkg', UiPluginControlKind.capsule),
++      UiPluginControlSize.large,
++      reason: 'an explicit tier wins over density',
++    );
++  });
++
++  test('orderPluginSurfaces: configured first ascending, the rest keep their order', () {
++    final o = overrides({
++      'c': {UiPluginControlKind.capsule: const UiPluginControlSpec(order: 0)},
++      'a': {UiPluginControlKind.capsule: const UiPluginControlSpec(order: 5)},
++    });
++    expect(
++      orderPluginSurfaces(o, ['x', 'c', 'y', 'a', 'z'], (p) => p, UiPluginControlKind.capsule),
++      ['c', 'a', 'x', 'y', 'z'],
++    );
++  });
++
++  test('capsule and strip size tiers differ in height, inset/icon and font', () {
++    for (final size in UiPluginControlSize.values) {
++      expect(CapsuleMetrics.heightFor(size), isNot(CapsuleMetrics.heightFor(UiPluginControlSize.values[(size.index + 1) % 3])));
++      expect(StripMetrics.heightFor(size), isNot(StripMetrics.heightFor(UiPluginControlSize.values[(size.index + 1) % 3])));
++    }
++    expect(CapsuleMetrics.heightFor(UiPluginControlSize.small), lessThan(CapsuleMetrics.heightFor(UiPluginControlSize.standard)));
++    expect(CapsuleMetrics.heightFor(UiPluginControlSize.standard), lessThan(CapsuleMetrics.heightFor(UiPluginControlSize.large)));
++    expect(CapsuleMetrics.insetFor(UiPluginControlSize.small), lessThan(CapsuleMetrics.insetFor(UiPluginControlSize.large)));
++    expect(CapsuleMetrics.iconFor(UiPluginControlSize.small), lessThan(CapsuleMetrics.iconFor(UiPluginControlSize.large)));
++    expect(CapsuleMetrics.fontSizeFor(UiPluginControlSize.small), lessThan(CapsuleMetrics.fontSizeFor(UiPluginControlSize.large)));
++    expect(StripMetrics.heightFor(UiPluginControlSize.small), lessThan(StripMetrics.heightFor(UiPluginControlSize.large)));
++    expect(StripMetrics.iconFor(UiPluginControlSize.small), lessThan(StripMetrics.iconFor(UiPluginControlSize.large)));
++  });
++
++  Future<void> pumpBar(WidgetTester tester, FakeBridge bridge, UiConfig config, {UiDensity density = UiDensity.comfortable}) async {
++    usePhoneView(tester);
++    await tester.pumpWidget(
++      testApp(
++        Scaffold(
++          body: withComposer(
++            FakeComposer(),
++            Align(
++              alignment: Alignment.bottomCenter,
++              child: Padding(
++                padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
++                child: const NativeComposerBar(sessionId: 's1', visible: true),
++              ),
++            ),
++          ),
++        ),
++        overrides: [
++          nativeBridgeProvider.overrideWithValue(bridge),
++          activeHostProvider.overrideWith(LocalHost.new),
++          installedPluginsProvider.overrideWith(() => FixedBundles(const [])),
++          uiOverridesProvider.overrideWithValue(UiOverrides(host: HostRef.local, config: config)),
++          uiDensityProvider.overrideWithValue(UiValue(density)),
++        ],
++      ),
++    );
++    await pumpFrames(tester);
++  }
++
++  testWidgets('capsule config hides, orders and sizes plugin capsules', (tester) async {
++    final bridge = FakeBridge(
++      contributions([
++        plugin('aa', composer: [{'id': 'a1', 'label': 'A1'}]),
++        plugin('bb', composer: [{'id': 'b1', 'label': 'B1'}]),
++        plugin('cc', composer: [{'id': 'c1', 'label': 'C1'}]),
++      ]),
++    );
++    await pumpBar(
++      tester,
++      bridge,
++      UiConfig(
++        pluginControls: {
++          'bb': {UiPluginControlKind.capsule: const UiPluginControlSpec(visible: false)},
++          'cc': {
++            UiPluginControlKind.capsule: const UiPluginControlSpec(order: 0, size: UiPluginControlSize.large),
++          },
++        },
++      ),
++    );
++
++    final labels = [for (final c in tester.widgetList<ComposerCapsule>(find.byType(ComposerCapsule))) c.item.label];
++    expect(labels, ['C1', 'A1'], reason: 'cc ordered first, bb hidden');
++    final cc = tester.widget<ComposerCapsule>(find.widgetWithText(ComposerCapsule, 'C1'));
++    final aa = tester.widget<ComposerCapsule>(find.widgetWithText(ComposerCapsule, 'A1'));
++    expect(cc.item.size, UiPluginControlSize.large);
++    expect(aa.item.size, UiPluginControlSize.standard);
++    expect(
++      tester.getSize(find.widgetWithText(ComposerCapsule, 'C1')).height,
++      greaterThan(tester.getSize(find.widgetWithText(ComposerCapsule, 'A1')).height),
++    );
++  });
++
++  testWidgets('compact density steps the default capsule size down', (tester) async {
++    final bridge = FakeBridge(
++      contributions([
++        plugin('aa', composer: [{'id': 'a1', 'label': 'A1'}]),
++      ]),
++    );
++    usePhoneView(tester);
++    await tester.pumpWidget(
++      testApp(
++        Scaffold(
++          body: withComposer(
++            FakeComposer(),
++            Align(
++              alignment: Alignment.bottomCenter,
++              child: const NativeComposerBar(sessionId: 's1', visible: true),
++            ),
++          ),
++        ),
++        overrides: [
++          ...nativeOverrides(bridge),
++          uiDensityProvider.overrideWithValue(const UiValue(UiDensity.compact)),
++        ],
++      ),
++    );
++    await pumpFrames(tester);
++    final capsule = tester.widget<ComposerCapsule>(find.widgetWithText(ComposerCapsule, 'A1'));
++    expect(capsule.item.size, UiPluginControlSize.small);
++    expect(tester.getSize(find.byType(ComposerCapsule)).height, CapsuleMetrics.heightFor(UiPluginControlSize.small));
++  });
++
++  testWidgets('status config hides a plugin strip and orders the rest', (tester) async {
++    final bridge = FakeBridge(
++      contributions([
++        usagePlugin(),
++        plugin('balance', strip: [{'id': 'left', 'live': true}]),
++      ]),
++    );
++    await pumpBar(
++      tester,
++      bridge,
++      UiConfig(
++        pluginControls: {
++          'dsh-go-example-usage': {UiPluginControlKind.status: const UiPluginControlSpec(visible: false)},
++        },
++      ),
++    );
++    // Only the balance strip is left to subscribe.
++    expect(bridge.socket.subOf('left'), isNotNull);
++    expect(bridge.socket.subOf('cost'), isNull);
++  });
++
++  testWidgets('capsule overrides update in place when the same ProviderScope changes ui.json', (tester) async {
++    var current = UiConfig(
++      pluginControls: {
++        'aa': {
++          UiPluginControlKind.capsule: const UiPluginControlSpec(order: 0, size: UiPluginControlSize.large),
++        },
++      },
++    );
++    final bridge = FakeBridge(
++      contributions([
++        plugin('aa', composer: [{'id': 'a1', 'label': 'A1'}]),
++      ]),
++    );
++    usePhoneView(tester);
++    await tester.pumpWidget(
++      testApp(
++        Scaffold(
++          body: withComposer(
++            FakeComposer(),
++            const Align(
++              alignment: Alignment.bottomCenter,
++              child: NativeComposerBar(sessionId: 's1', visible: true),
++            ),
++          ),
++        ),
++        overrides: [
++          nativeBridgeProvider.overrideWithValue(bridge),
++          activeHostProvider.overrideWith(LocalHost.new),
++          installedPluginsProvider.overrideWith(() => FixedBundles(const [])),
++          uiOverridesProvider.overrideWith((ref) => UiOverrides(host: HostRef.local, config: current)),
++          uiDensityProvider.overrideWithValue(const UiValue(UiDensity.comfortable)),
++        ],
++      ),
++    );
++    await pumpFrames(tester);
++    final container = ProviderScope.containerOf(tester.element(find.byType(NativeComposerBar)));
++
++    var capsule = tester.widget<ComposerCapsule>(find.widgetWithText(ComposerCapsule, 'A1'));
++    expect(capsule.item.size, UiPluginControlSize.large);
++
++    // The file changes: the capsule disappears without a new ProviderScope.
++    current = UiConfig(
++      pluginControls: {
++        'aa': {
++          UiPluginControlKind.capsule: const UiPluginControlSpec(visible: false),
++        },
++      },
++    );
++    container.invalidate(uiOverridesProvider);
++    await pumpFrames(tester);
++    expect(find.byType(ComposerCapsule), findsNothing);
++  });
++
++  testWidgets('density changes update the default capsule size in place', (tester) async {
++    var density = UiDensity.comfortable;
++    final bridge = FakeBridge(
++      contributions([
++        plugin('aa', composer: [{'id': 'a1', 'label': 'A1'}]),
++      ]),
++    );
++    usePhoneView(tester);
++    await tester.pumpWidget(
++      testApp(
++        Scaffold(
++          body: withComposer(
++            FakeComposer(),
++            const Align(
++              alignment: Alignment.bottomCenter,
++              child: NativeComposerBar(sessionId: 's1', visible: true),
++            ),
++          ),
++        ),
++        overrides: [
++          nativeBridgeProvider.overrideWithValue(bridge),
++          activeHostProvider.overrideWith(LocalHost.new),
++          installedPluginsProvider.overrideWith(() => FixedBundles(const [])),
++          uiOverridesProvider.overrideWithValue(UiOverrides(host: HostRef.local, config: const UiConfig())),
++          uiDensityProvider.overrideWith((ref) => UiValue(density)),
++        ],
++      ),
++    );
++    await pumpFrames(tester);
++    final container = ProviderScope.containerOf(tester.element(find.byType(NativeComposerBar)));
++
++    expect(
++      tester.widget<ComposerCapsule>(find.byType(ComposerCapsule)).item.size,
++      UiPluginControlSize.standard,
++    );
++
++    density = UiDensity.compact;
++    container.invalidate(uiDensityProvider);
++    await pumpFrames(tester);
++    expect(
++      tester.widget<ComposerCapsule>(find.byType(ComposerCapsule)).item.size,
++      UiPluginControlSize.small,
++    );
++  });
++}
+-- 
+2.55.0.windows.5
+

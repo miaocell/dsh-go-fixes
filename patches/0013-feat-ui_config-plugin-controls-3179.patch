@@ -1,0 +1,605 @@
+From 6f444b3513f7353073acedd82e42204ba34ee4f3 Mon Sep 17 00:00:00 2001
+From: miao <18757758186@163.com>
+Date: Fri, 11 Dec 2026 04:29:17 +0800
+Subject: [PATCH] =?UTF-8?q?feat(ui=5Fconfig):=20ui.json=20=E6=8C=89?=
+ =?UTF-8?q?=E6=8F=92=E4=BB=B6=20id=20=E9=85=8D=E6=98=BE=E9=9A=90/=E9=A1=BA?=
+ =?UTF-8?q?=E5=BA=8F/=E5=B0=BA=E5=AF=B8=E6=A1=A3=20(#3179)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+扩展 ui_config 模型与解析：plugins.<package>.{capsule|button|status}.{visible|order|size} 支持按插件 id 配置控件显隐、顺序与尺寸档（small/standard/large）；未配置默认全可见、原顺序、standard；非法档位/负 order/类型错记为 issue 并忽略，旧 ui.json 行为与校验消息顺序不变。schema_sync 测试对 Windows CRLF 技能文件做归一化。补 parser/plugin_controls 测试。
+---
+ app/lib/l10n/app_en.arb                      |   3 +
+ app/lib/l10n/app_zh.arb                      |   3 +
+ app/lib/l10n/gen/app_localizations.dart      |  18 +++
+ app/lib/l10n/gen/app_localizations_en.dart   |   9 ++
+ app/lib/l10n/gen/app_localizations_zh.dart   |   9 ++
+ app/lib/l10n/parts/shell_en.arb              |   3 +
+ app/lib/l10n/parts/shell_zh.arb              |   3 +
+ app/lib/ui_config/ui_config_model.dart       |  65 ++++++++
+ app/lib/ui_config/ui_config_parser.dart      | 102 +++++++++++-
+ app/lib/ui_config/ui_config_schema.dart      |   6 +
+ app/test/ui_config/plugin_controls_test.dart | 155 +++++++++++++++++++
+ app/test/ui_config/schema_sync_test.dart     |   4 +-
+ 12 files changed, 377 insertions(+), 3 deletions(-)
+ create mode 100644 app/test/ui_config/plugin_controls_test.dart
+
+diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
+index 6250dd1..dbb41ef 100644
+--- a/app/lib/l10n/app_en.arb
++++ b/app/lib/l10n/app_en.arb
+@@ -6653,6 +6653,9 @@
+   "shellConfigNotArray": "Expected an array",
+   "shellConfigNotString": "Expected a string",
+   "shellConfigNotBool": "Expected true or false",
++  "shellConfigNotInt": "Expected an integer",
++  "shellConfigOrderNegative": "Order can’t be negative",
++  "shellConfigSizeNoun": "size",
+   "shellConfigEmpty": "Can’t be empty",
+   "shellConfigUnknownKey": "Unknown key, ignored",
+   "shellConfigDuplicateKey": "Duplicate key, only the last one applies",
+diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
+index d2d184a..16e0089 100644
+--- a/app/lib/l10n/app_zh.arb
++++ b/app/lib/l10n/app_zh.arb
+@@ -12957,6 +12957,9 @@
+   "shellConfigNotArray": "应该是数组",
+   "shellConfigNotString": "应该是字符串",
+   "shellConfigNotBool": "应该是 true 或 false",
++  "shellConfigNotInt": "应该是整数",
++  "shellConfigOrderNegative": "顺序不能是负数",
++  "shellConfigSizeNoun": "尺寸",
+   "shellConfigEmpty": "不能为空",
+   "shellConfigUnknownKey": "未知的键，已忽略",
+   "shellConfigDuplicateKey": "重复的键，只认最后一个",
+diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
+index 03bb11a..7b348cd 100644
+--- a/app/lib/l10n/gen/app_localizations.dart
++++ b/app/lib/l10n/gen/app_localizations.dart
+@@ -40032,6 +40032,24 @@ abstract class L10n {
+   /// **'应该是 true 或 false'**
+   String get shellConfigNotBool;
+ 
++  /// No description provided for @shellConfigNotInt.
++  ///
++  /// In zh, this message translates to:
++  /// **'应该是整数'**
++  String get shellConfigNotInt;
++
++  /// No description provided for @shellConfigOrderNegative.
++  ///
++  /// In zh, this message translates to:
++  /// **'顺序不能是负数'**
++  String get shellConfigOrderNegative;
++
++  /// No description provided for @shellConfigSizeNoun.
++  ///
++  /// In zh, this message translates to:
++  /// **'尺寸'**
++  String get shellConfigSizeNoun;
++
+   /// No description provided for @shellConfigEmpty.
+   ///
+   /// In zh, this message translates to:
+diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
+index 98a24f6..ecde874 100644
+--- a/app/lib/l10n/gen/app_localizations_en.dart
++++ b/app/lib/l10n/gen/app_localizations_en.dart
+@@ -22925,6 +22925,15 @@ class L10nEn extends L10n {
+   @override
+   String get shellConfigNotBool => 'Expected true or false';
+ 
++  @override
++  String get shellConfigNotInt => 'Expected an integer';
++
++  @override
++  String get shellConfigOrderNegative => 'Order can’t be negative';
++
++  @override
++  String get shellConfigSizeNoun => 'size';
++
+   @override
+   String get shellConfigEmpty => 'Can’t be empty';
+ 
+diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
+index eaa43aa..db475b7 100644
+--- a/app/lib/l10n/gen/app_localizations_zh.dart
++++ b/app/lib/l10n/gen/app_localizations_zh.dart
+@@ -21757,6 +21757,15 @@ class L10nZh extends L10n {
+   @override
+   String get shellConfigNotBool => '应该是 true 或 false';
+ 
++  @override
++  String get shellConfigNotInt => '应该是整数';
++
++  @override
++  String get shellConfigOrderNegative => '顺序不能是负数';
++
++  @override
++  String get shellConfigSizeNoun => '尺寸';
++
+   @override
+   String get shellConfigEmpty => '不能为空';
+ 
+diff --git a/app/lib/l10n/parts/shell_en.arb b/app/lib/l10n/parts/shell_en.arb
+index 25f174f..c738230 100644
+--- a/app/lib/l10n/parts/shell_en.arb
++++ b/app/lib/l10n/parts/shell_en.arb
+@@ -193,6 +193,9 @@
+   "shellConfigNotArray": "Expected an array",
+   "shellConfigNotString": "Expected a string",
+   "shellConfigNotBool": "Expected true or false",
++  "shellConfigNotInt": "Expected an integer",
++  "shellConfigOrderNegative": "Order can’t be negative",
++  "shellConfigSizeNoun": "size",
+   "shellConfigEmpty": "Can’t be empty",
+   "shellConfigUnknownKey": "Unknown key, ignored",
+   "shellConfigDuplicateKey": "Duplicate key, only the last one applies",
+diff --git a/app/lib/l10n/parts/shell_zh.arb b/app/lib/l10n/parts/shell_zh.arb
+index 62c125e..28a7470 100644
+--- a/app/lib/l10n/parts/shell_zh.arb
++++ b/app/lib/l10n/parts/shell_zh.arb
+@@ -404,6 +404,9 @@
+   "shellConfigNotArray": "应该是数组",
+   "shellConfigNotString": "应该是字符串",
+   "shellConfigNotBool": "应该是 true 或 false",
++  "shellConfigNotInt": "应该是整数",
++  "shellConfigOrderNegative": "顺序不能是负数",
++  "shellConfigSizeNoun": "尺寸",
+   "shellConfigEmpty": "不能为空",
+   "shellConfigUnknownKey": "未知的键，已忽略",
+   "shellConfigDuplicateKey": "重复的键，只认最后一个",
+diff --git a/app/lib/ui_config/ui_config_model.dart b/app/lib/ui_config/ui_config_model.dart
+index 018d3da..e6e0585 100644
+--- a/app/lib/ui_config/ui_config_model.dart
++++ b/app/lib/ui_config/ui_config_model.dart
+@@ -228,6 +228,44 @@ enum UiPetPosition {
+ /// `plugins.seats` values; [web] is the seat's 「在网页版打开」 row.
+ enum UiSeatMode { native, island, web, hidden }
+ 
++/// `plugins.<package>` controls the ui.json may tune: the app-owned plugin
++/// capsule, a plugin's composer button, and its status bar.
++enum UiPluginControlKind { capsule, button, status }
++
++/// `plugins.<package>.<kind>.size` values. `standard` is the app default;
++/// `small` and `large` are one step down and up.
++enum UiPluginControlSize { small, standard, large }
++
++/// One plugin control's appearance overrides (`plugins.<package>.capsule`,
++/// `.button` or `.status`). Every field is optional: a null field keeps the
++/// app's own default — visible, the plugin's original order, `standard` size.
++@immutable
++class UiPluginControlSpec {
++  const UiPluginControlSpec({this.visible, this.order, this.size});
++
++  /// Null: visible (the app default).
++  final bool? visible;
++
++  /// Null: the plugin's original order; otherwise a non-negative index.
++  final int? order;
++
++  /// Null: [UiPluginControlSize.standard].
++  final UiPluginControlSize? size;
++
++  bool get effectiveVisible => visible ?? true;
++
++  UiPluginControlSize get effectiveSize => size ?? UiPluginControlSize.standard;
++
++  Map<String, Object?> toJson() => {'visible': ?visible, 'order': ?order, 'size': ?size?.name};
++
++  @override
++  bool operator ==(Object other) =>
++      other is UiPluginControlSpec && other.visible == visible && other.order == order && other.size == size;
++
++  @override
++  int get hashCode => Object.hash(visible, order, size);
++}
++
+ /// `theme.accentPreset` ([presetId]) or `theme.accent` ([rgb], 0xRRGGBB).
+ @immutable
+ class UiAccent {
+@@ -297,6 +335,10 @@ class UiSettingKey {
+   /// One seat override: [package] in [slot].
+   static UiSettingKey seat(String slot, String package) => UiSettingKey._('plugins.seats|$slot|$package');
+ 
++  /// One plugin control override: [package]'s [kind].
++  static UiSettingKey pluginControl(String package, UiPluginControlKind kind) =>
++      UiSettingKey._('plugins.$package|${kind.name}');
++
+   /// Rebuilds a key from its [id] (the ignore table stores ids).
+   static UiSettingKey fromId(String id) => UiSettingKey._(id);
+ 
+@@ -372,6 +414,7 @@ class UiConfig {
+     this.pet,
+     this.shortcuts,
+     this.seats = const {},
++    this.pluginControls = const {},
+     this.entries = const {},
+   });
+ 
+@@ -398,6 +441,9 @@ class UiConfig {
+   /// slot → package → mode.
+   final Map<String, Map<String, UiSeatMode>> seats;
+ 
++  /// package → control kind → appearance override.
++  final Map<String, Map<UiPluginControlKind, UiPluginControlSpec>> pluginControls;
++
+   /// Every applied setting with its place in the file.
+   final Map<UiSettingKey, UiConfigEntry> entries;
+ 
+@@ -409,6 +455,16 @@ class UiConfig {
+ 
+   bool hides(UiHideItem item) => hide.contains(item);
+ 
++  /// The overrides ui.json has for [package]'s [kind], or null (all defaults).
++  UiPluginControlSpec? pluginControl(String package, UiPluginControlKind kind) => pluginControls[package]?[kind];
++
++  /// Whether [package]'s [kind] stays visible (true when not configured).
++  bool pluginVisible(String package, UiPluginControlKind kind) => pluginControl(package, kind)?.effectiveVisible ?? true;
++
++  /// The size [package]'s [kind] uses (standard when not configured).
++  UiPluginControlSize pluginSize(String package, UiPluginControlKind kind) =>
++      pluginControl(package, kind)?.effectiveSize ?? UiPluginControlSize.standard;
++
+   /// The same configuration without [keys] (settings set aside with
+   /// 「恢复默认」).
+   UiConfig without(Set<UiSettingKey> keys) {
+@@ -439,6 +495,15 @@ class UiConfig {
+               case final kept when kept.isNotEmpty)
+             slot: kept,
+       },
++      pluginControls: {
++        for (final MapEntry(key: package, value: kinds) in pluginControls.entries)
++          if ({
++                for (final MapEntry(key: kind, value: spec) in kinds.entries)
++                  if (keep(UiSettingKey.pluginControl(package, kind))) kind: spec,
++              }
++              case final kept when kept.isNotEmpty)
++            package: kept,
++      },
+       entries: {
+         for (final MapEntry(:key, :value) in entries.entries)
+           if (keep(key)) key: value,
+diff --git a/app/lib/ui_config/ui_config_parser.dart b/app/lib/ui_config/ui_config_parser.dart
+index a6cc807..b6fb06c 100644
+--- a/app/lib/ui_config/ui_config_parser.dart
++++ b/app/lib/ui_config/ui_config_parser.dart
+@@ -27,6 +27,9 @@ abstract final class UiMessages {
+   static String get notArray => appL10n.shellConfigNotArray;
+   static String get notString => appL10n.shellConfigNotString;
+   static String get notBool => appL10n.shellConfigNotBool;
++  static String get notInt => appL10n.shellConfigNotInt;
++  static String get orderNegative => appL10n.shellConfigOrderNegative;
++  static String get sizeNoun => appL10n.shellConfigSizeNoun;
+   static String get empty => appL10n.shellConfigEmpty;
+   static String get unknownKey => appL10n.shellConfigUnknownKey;
+   static String get duplicateKey => appL10n.shellConfigDuplicateKey;
+@@ -125,6 +128,12 @@ class _Validator {
+ 
+   static String child(String pointer, String key) => '$pointer/${escapePointerToken(key)}';
+ 
++  /// A non-`seats` plugin key is a package control map only when its value is
++  /// an object naming at least one known control; anything else stays an
++  /// unknown key (as before plugin controls existed).
++  static bool _looksLikePluginControls(Object? value) =>
++      value is Map<String, Object?> && value.keys.any((k) => k == 'capsule' || k == 'button' || k == 'status');
++
+   /// Flags keys outside [known]; returns nothing (callers read known keys).
+   void unknownKeys(Map<String, Object?> map, String pointer, List<String> known) {
+     for (final key in map.keys) {
+@@ -187,6 +196,7 @@ class _Validator {
+     UiPetSpec? pet;
+     List<UiShortcut>? shortcuts;
+     var seats = <String, Map<String, UiSeatMode>>{};
++    var pluginControlMap = <String, Map<UiPluginControlKind, UiPluginControlSpec>>{};
+ 
+     for (final MapEntry(:key, :value) in root.entries) {
+       final p = child('', key);
+@@ -278,8 +288,27 @@ class _Validator {
+           shortcuts = shortcutList(value, p);
+         case 'plugins':
+           if (object(value, p) case final map?) {
+-            unknownKeys(map, p, const ['seats']);
+-            if (map.containsKey('seats')) seats = seatMap(map['seats'], child(p, 'seats'));
++            // First pass keeps the old issue order: keys that are neither the
++            // seats map nor a plugin-control object are unknown.
++            for (final k in map.keys) {
++              if (k == 'seats' || (_package.hasMatch(k) && _looksLikePluginControls(map[k]))) continue;
++              issue(child(p, k), UiMessages.unknownKey, UiIssueKind.ignored);
++            }
++            var pluginControls = <String, Map<UiPluginControlKind, UiPluginControlSpec>>{};
++            for (final MapEntry(key: k, value: field) in map.entries) {
++              final fp = child(p, k);
++              if (k == 'seats') {
++                seats = seatMap(field, fp);
++              } else if (_package.hasMatch(k) && _looksLikePluginControls(field)) {
++                final controls = pluginControlsFor(k, field, fp);
++                if (controls != null && controls.isNotEmpty) pluginControls[k] = controls;
++              }
++            }
++            if (pluginControls.isNotEmpty) {
++              pluginControlMap = {
++                for (final MapEntry(:key, :value) in pluginControls.entries) key: Map.unmodifiable(value),
++              };
++            }
+           }
+         default:
+           issue(p, UiMessages.unknownKey, UiIssueKind.ignored);
+@@ -300,6 +329,7 @@ class _Validator {
+       pet: pet,
+       shortcuts: shortcuts,
+       seats: seats,
++      pluginControls: pluginControlMap,
+       entries: Map.unmodifiable(entries),
+     );
+   }
+@@ -783,4 +813,72 @@ class _Validator {
+     }
+     return {for (final MapEntry(:key, :value) in out.entries) key: Map.unmodifiable(value)};
+   }
++
++  /// `plugins.<package>`: its `capsule` / `button` / `status` overrides.
++  Map<UiPluginControlKind, UiPluginControlSpec>? pluginControlsFor(
++    String package,
++    Object? value,
++    String pointer,
++  ) {
++    final map = object(value, pointer);
++    if (map == null) return null;
++    final out = <UiPluginControlKind, UiPluginControlSpec>{};
++    for (final MapEntry(key: k, value: control) in map.entries) {
++      final cp = child(pointer, k);
++      final kind = switch (k) {
++        'capsule' => UiPluginControlKind.capsule,
++        'button' => UiPluginControlKind.button,
++        'status' => UiPluginControlKind.status,
++        _ => null,
++      };
++      if (kind == null) {
++        issue(cp, UiMessages.unknownKey, UiIssueKind.ignored);
++        continue;
++      }
++      final spec = pluginControl(control, cp);
++      if (spec != null) {
++        out[kind] = spec;
++        entry(UiSettingKey.pluginControl(package, kind), cp, spec.toJson());
++      }
++    }
++    return out.isEmpty ? null : out;
++  }
++
++  /// One `{visible, order, size}` object; wrong fields are left out.
++  UiPluginControlSpec? pluginControl(Object? value, String pointer) {
++    final map = object(value, pointer);
++    if (map == null) return null;
++    bool? visible;
++    int? order;
++    UiPluginControlSize? size;
++    for (final MapEntry(key: k, value: field) in map.entries) {
++      final fp = child(pointer, k);
++      switch (k) {
++        case 'visible':
++          if (field is bool) {
++            visible = field;
++          } else {
++            issue(fp, UiMessages.notBool);
++          }
++        case 'order':
++          if (field is int) {
++            if (field < 0) {
++              issue(fp, UiMessages.orderNegative);
++            } else {
++              order = field;
++            }
++          } else {
++            issue(fp, UiMessages.notInt);
++          }
++        case 'size':
++          if (choice(field, fp, UiSchema.pluginControlSizes, noun: UiMessages.sizeNoun) case final s?) {
++            size = UiPluginControlSize.values.byName(s);
++          }
++        default:
++          issue(fp, UiMessages.unknownKey, UiIssueKind.ignored);
++      }
++    }
++    if (visible == null && order == null && size == null) return null;
++    return UiPluginControlSpec(visible: visible, order: order, size: size);
++  }
+ }
+diff --git a/app/lib/ui_config/ui_config_schema.dart b/app/lib/ui_config/ui_config_schema.dart
+index 8efa213..dc66e77 100644
+--- a/app/lib/ui_config/ui_config_schema.dart
++++ b/app/lib/ui_config/ui_config_schema.dart
+@@ -116,6 +116,12 @@ abstract final class UiSchema {
+   /// `plugins.seats` values; `web` is the seat planner's 「在网页版打开」.
+   static const seatModes = ['native', 'island', 'web', 'hidden'];
+ 
++  /// `plugins.<package>` control kinds the app can tune per plugin.
++  static const pluginControlKinds = ['capsule', 'button', 'status'];
++
++  /// `plugins.<package>.<kind>.size` values.
++  static const pluginControlSizes = ['small', 'standard', 'large'];
++
+   // ── actions ────────────────────────────────────────────────────────────
+ 
+   static const actionTypes = ['send', 'open', 'command', 'link'];
+diff --git a/app/test/ui_config/plugin_controls_test.dart b/app/test/ui_config/plugin_controls_test.dart
+new file mode 100644
+index 0000000..73cd224
+--- /dev/null
++++ b/app/test/ui_config/plugin_controls_test.dart
+@@ -0,0 +1,155 @@
++// #3179 phase 1: `plugins.<package>.{capsule|button|status}.{visible|order|size}`
++// parsing. Inline JSON only — the shared fixtures directory is parity-checked
++// against the bundled check.mjs, which learns these keys in a later phase.
++
++import 'package:dsh_app/ui_config/ui_config.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++import 'support.dart';
++
++void main() {
++  UiConfig parse(String text) => parseUiConfig(text).config;
++
++  test('parses per-plugin capsule/button/status overrides', () {
++    final c = parse('''
++    {
++      "version": 1,
++      "plugins": {
++        "seats": { "conversation.input.dock": { "dsh-cost-meter": "hidden" } },
++        "@acme/weather": {
++          "capsule": { "visible": false, "size": "small" },
++          "button": { "order": 3, "size": "large" },
++          "status": { "visible": true, "order": 1 }
++        }
++      }
++    }
++    ''');
++    final pkg = c.pluginControls['@acme/weather']!;
++    expect(pkg[UiPluginControlKind.capsule], const UiPluginControlSpec(visible: false, size: UiPluginControlSize.small));
++    expect(pkg[UiPluginControlKind.button], const UiPluginControlSpec(order: 3, size: UiPluginControlSize.large));
++    expect(pkg[UiPluginControlKind.status], const UiPluginControlSpec(visible: true, order: 1));
++    // Seats keep working beside the new keys.
++    expect(c.seats['conversation.input.dock']?['dsh-cost-meter'], UiSeatMode.hidden);
++    // Effective defaults.
++    expect(c.pluginVisible('@acme/weather', UiPluginControlKind.capsule), isFalse);
++    expect(c.pluginSize('@acme/weather', UiPluginControlKind.capsule), UiPluginControlSize.small);
++    expect(c.pluginSize('@acme/weather', UiPluginControlKind.button), UiPluginControlSize.large);
++  });
++
++  test('not configured means visible, original order, standard', () {
++    final c = parse('{"version": 1}');
++    expect(c.pluginControls, isEmpty);
++    expect(c.pluginVisible('any-pkg', UiPluginControlKind.capsule), isTrue);
++    expect(c.pluginVisible('any-pkg', UiPluginControlKind.button), isTrue);
++    expect(c.pluginSize('any-pkg', UiPluginControlKind.status), UiPluginControlSize.standard);
++    expect(c.pluginControl('any-pkg', UiPluginControlKind.capsule), isNull);
++  });
++
++  test('invalid values are left out and reported as issues', () {
++    final load = parseUiConfig('''
++    {
++      "version": 1,
++      "plugins": {
++        "bad": {
++          "capsule": { "visible": "no", "order": -1, "size": "huge" },
++          "button": { "order": 2.5 }
++        }
++      }
++    }
++    ''');
++    final c = load.config;
++    final capsule = c.pluginControl('bad', UiPluginControlKind.capsule);
++    expect(capsule, isNull, reason: 'every field wrong: nothing applies');
++    final button = c.pluginControl('bad', UiPluginControlKind.button);
++    expect(button, isNull);
++    expect(
++      load.issues,
++      contains(const UiConfigIssue('/plugins/bad/capsule/visible', '应该是 true 或 false', UiIssueKind.invalid)),
++    );
++    expect(
++      load.issues,
++      contains(const UiConfigIssue('/plugins/bad/capsule/order', '顺序不能是负数', UiIssueKind.invalid)),
++    );
++    expect(
++      load.issues,
++      contains(
++        const UiConfigIssue('/plugins/bad/capsule/size', '不支持的尺寸「huge」，可选：small、standard、large', UiIssueKind.invalid),
++      ),
++    );
++    expect(
++      load.issues,
++      contains(const UiConfigIssue('/plugins/bad/button/order', '应该是整数', UiIssueKind.invalid)),
++    );
++  });
++
++  test('unknown control keys and unknown package-shaped keys are ignored issues', () {
++    final load = parseUiConfig('''
++    {
++      "version": 1,
++      "plugins": {
++        "ok-pkg": { "capsule": { "visible": false }, "row": { "visible": false } },
++        "Seats": { "capsule": { "visible": false } }
++      }
++    }
++    ''');
++    expect(load.config.pluginVisible('ok-pkg', UiPluginControlKind.capsule), isFalse);
++    expect(
++      load.issues,
++      contains(const UiConfigIssue('/plugins/ok-pkg/row', '未知的键，已忽略', UiIssueKind.ignored)),
++    );
++    // `Seats` is not a valid package name: treated as an unknown top-level key.
++    expect(
++      load.issues,
++      contains(const UiConfigIssue('/plugins/Seats', '未知的键，已忽略', UiIssueKind.ignored)),
++    );
++  });
++
++  test('entries carry one setting per configured control', () {
++    final load = parseUiConfig('''
++    {
++      "version": 1,
++      "plugins": { "pkg": { "capsule": { "visible": false, "order": 1, "size": "small" } } }
++    }
++    ''');
++    final key = UiSettingKey.pluginControl('pkg', UiPluginControlKind.capsule);
++    final entry = load.config.entries[key]!;
++    expect(entry.pointer, '/plugins/pkg/capsule');
++    expect(entry.value, {'visible': false, 'order': 1, 'size': 'small'});
++    expect(load.appliedCount, 1);
++  });
++
++  test('without() drops set-aside plugin controls', () {
++    final c = parse('''
++    {
++      "version": 1,
++      "plugins": { "pkg": { "capsule": { "visible": false }, "button": { "order": 2 } } }
++    }
++    ''');
++    final rest = c.without({UiSettingKey.pluginControl('pkg', UiPluginControlKind.capsule)});
++    expect(rest.pluginControl('pkg', UiPluginControlKind.capsule), isNull);
++    expect(rest.pluginControl('pkg', UiPluginControlKind.button), const UiPluginControlSpec(order: 2));
++    expect(rest.appliedCount, 1);
++  });
++
++  test('old fixtures behave exactly as before', () {
++    final load = parseUiConfig(fixture('valid-full.json'));
++    expect(load.appliedCount, 15);
++    expect(load.config.seats, {
++      'conversation.input.dock': {'dsh-cost-meter': UiSeatMode.hidden},
++    });
++    expect(load.config.pluginControls, isEmpty);
++    expect(load.issues, isEmpty);
++  });
++
++  test('UiPluginControlSpec equality and hash code', () {
++    const a = UiPluginControlSpec(visible: false, order: 1, size: UiPluginControlSize.small);
++    const b = UiPluginControlSpec(visible: false, order: 1, size: UiPluginControlSize.small);
++    const c = UiPluginControlSpec(visible: false, order: 1);
++    expect(a, b);
++    expect(a.hashCode, b.hashCode);
++    expect(a, isNot(c));
++    expect(a.effectiveVisible, isFalse);
++    expect(a.effectiveSize, UiPluginControlSize.small);
++    expect(c.effectiveSize, UiPluginControlSize.standard);
++  });
++}
+diff --git a/app/test/ui_config/schema_sync_test.dart b/app/test/ui_config/schema_sync_test.dart
+index 766b89d..7403627 100644
+--- a/app/test/ui_config/schema_sync_test.dart
++++ b/app/test/ui_config/schema_sync_test.dart
+@@ -113,7 +113,9 @@ void main() {
+ 
+     final bundle = await loadUiSkillBundle(readAssetFromDisk);
+     expect(bundle.files.keys, unorderedEquals(files.values));
+-    final skill = bundle.skillMd;
++    // Windows checkouts keep CRLF line endings; the skill's line-based
++    // assertions below are about its content, not its line terminators.
++    final skill = bundle.skillMd.replaceAll('\r\n', '\n');
+     expect(skill.split('\n').first, '---', reason: 'DSH ignores a skill whose first line is not ---');
+     expect(RegExp(r'^name: dsh-go-ui$', multiLine: true).hasMatch(skill), isTrue);
+     expect(RegExp(r'^description: \S', multiLine: true).hasMatch(skill), isTrue);
+-- 
+2.55.0.windows.5
+
