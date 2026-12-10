@@ -1,0 +1,575 @@
+From e40e30d0ff61b306232bef128aa459d33af30768 Mon Sep 17 00:00:00 2001
+From: miao <18757758186@163.com>
+Date: Fri, 11 Dec 2026 02:55:02 +0800
+Subject: [PATCH] =?UTF-8?q?feat(launch):=20=E5=90=AF=E5=8A=A8=E7=94=BB?=
+ =?UTF-8?q?=E9=9D=A2=E5=8F=AF=E5=85=B3=E9=97=AD=E5=8A=A8=E7=94=BB=EF=BC=8C?=
+ =?UTF-8?q?=E5=86=B7=E5=90=AF=E5=8A=A8=E7=9B=B4=E6=8E=A5=E8=BF=9B=E5=85=A5?=
+ =?UTF-8?q?=E7=95=8C=E9=9D=A2=20(#3168)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ app/lib/l10n/app_en.arb                       |  4 +-
+ app/lib/l10n/app_zh.arb                       |  4 +-
+ app/lib/l10n/gen/app_localizations.dart       | 14 ++-
+ app/lib/l10n/gen/app_localizations_en.dart    | 10 ++-
+ app/lib/l10n/gen/app_localizations_zh.dart    |  8 +-
+ app/lib/l10n/parts/launch_en.arb              |  4 +-
+ app/lib/l10n/parts/launch_zh.arb              |  4 +-
+ app/lib/launch/launch_state.dart              | 37 +++++++-
+ app/lib/state/settings_state.dart             | 20 +++++
+ .../appearance/launch_screen_section.dart     |  9 ++
+ .../launch/launch_animation_off_test.dart     | 90 +++++++++++++++++++
+ .../launch_animation_setting_test.dart        | 64 +++++++++++++
+ 12 files changed, 257 insertions(+), 11 deletions(-)
+ create mode 100644 app/test/launch/launch_animation_off_test.dart
+ create mode 100644 app/test/settings/launch_animation_setting_test.dart
+
+diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
+index a3ba020..dc2954f 100644
+--- a/app/lib/l10n/app_en.arb
++++ b/app/lib/l10n/app_en.arb
+@@ -3788,6 +3788,8 @@
+   "launchSoundHint": "The video's own sound; quiet when your phone is on silent or vibrate",
+   "launchReplace": "Replace picture or video",
+   "launchPreview": "Preview",
++  "launchAnimation": "Skip launch animation",
++  "launchAnimationHint": "Skip the ~4 s animation on a cold start and open the app right away; the tap-to-skip and launch sound go with it",
+   "launchFooter": "Pictures and animations up to 8 MB, videos up to 30 MB. Plays through once on a cold start; tap to skip.",
+   "launchChanged": "Launch screen changed",
+   "launchChangedSize": "Launch screen changed · {size}",
+@@ -3811,7 +3813,7 @@
+   "iconShortcutSettings": "Settings",
+   "iconShortcutUnsupported": "This home screen doesn’t take shortcuts",
+   "iconShortcutFailed": "Couldn’t add it. Try again later.",
+-  "searchKwLaunchScreen": "splash,startup,launch animation,opening screen,launch sound,launch video",
++  "searchKwLaunchScreen": "splash,startup,launch animation,opening screen,launch sound,launch video,skip launch animation,disable launch animation",
+   "searchKwIconShortcut": "shortcut,custom icon,home screen picture",
+   "linuxTitle": "Linux environment",
+   "linuxSubtitle": "Run gh, Python, git and other command-line tools on this phone",
+diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
+index 2981586..c238995 100644
+--- a/app/lib/l10n/app_zh.arb
++++ b/app/lib/l10n/app_zh.arb
+@@ -7206,6 +7206,8 @@
+   "launchSoundHint": "视频自带的声音，手机静音或振动时不响",
+   "launchReplace": "更换图片或视频",
+   "launchPreview": "预览",
++  "launchAnimation": "关闭启动动画",
++  "launchAnimationHint": "冷启动不播约 4 秒动画，直接进入界面；轻点跳过和启动声音也随之不用",
+   "launchFooter": "图片、动图 8 MB 以内，视频 30 MB 以内。冷启动时完整播放一遍，轻点可跳过",
+   "launchChanged": "启动画面已更换",
+   "launchChangedSize": "启动画面已更换 · {size}",
+@@ -7236,7 +7238,7 @@
+   "iconShortcutSettings": "去设置",
+   "iconShortcutUnsupported": "这个桌面不支持添加快捷方式",
+   "iconShortcutFailed": "没能添加，稍后再试",
+-  "searchKwLaunchScreen": "开屏,启动动画,闪屏,开机画面,欢迎画面,启动声音,开屏视频",
++  "searchKwLaunchScreen": "开屏,启动动画,闪屏,开机画面,欢迎画面,启动声音,开屏视频,关闭启动动画,跳过动画",
+   "searchKwIconShortcut": "快捷方式,自定义图标,桌面图片,换图标",
+   "linuxTitle": "Linux 环境",
+   "linuxSubtitle": "在手机里运行 gh、Python、git 等命令行工具",
+diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
+index 678ca22..43c0bea 100644
+--- a/app/lib/l10n/gen/app_localizations.dart
++++ b/app/lib/l10n/gen/app_localizations.dart
+@@ -22842,6 +22842,18 @@ abstract class L10n {
+   /// **'预览'**
+   String get launchPreview;
+ 
++  /// No description provided for @launchAnimation.
++  ///
++  /// In zh, this message translates to:
++  /// **'关闭启动动画'**
++  String get launchAnimation;
++
++  /// No description provided for @launchAnimationHint.
++  ///
++  /// In zh, this message translates to:
++  /// **'冷启动不播约 4 秒动画，直接进入界面；轻点跳过和启动声音也随之不用'**
++  String get launchAnimationHint;
++
+   /// No description provided for @launchFooter.
+   ///
+   /// In zh, this message translates to:
+@@ -22983,7 +22995,7 @@ abstract class L10n {
+   /// No description provided for @searchKwLaunchScreen.
+   ///
+   /// In zh, this message translates to:
+-  /// **'开屏,启动动画,闪屏,开机画面,欢迎画面,启动声音,开屏视频'**
++  /// **'开屏,启动动画,闪屏,开机画面,欢迎画面,启动声音,开屏视频,关闭启动动画,跳过动画'**
+   String get searchKwLaunchScreen;
+ 
+   /// No description provided for @searchKwIconShortcut.
+diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
+index 77ea721..65766a3 100644
+--- a/app/lib/l10n/gen/app_localizations_en.dart
++++ b/app/lib/l10n/gen/app_localizations_en.dart
+@@ -12970,6 +12970,13 @@ class L10nEn extends L10n {
+   @override
+   String get launchPreview => 'Preview';
+ 
++  @override
++  String get launchAnimation => 'Skip launch animation';
++
++  @override
++  String get launchAnimationHint =>
++      'Skip the ~4 s animation on a cold start and open the app right away; the tap-to-skip and launch sound go with it';
++
+   @override
+   String get launchFooter =>
+       'Pictures and animations up to 8 MB, videos up to 30 MB. Plays through once on a cold start; tap to skip.';
+@@ -13044,7 +13051,8 @@ class L10nEn extends L10n {
+   String get iconShortcutFailed => 'Couldn’t add it. Try again later.';
+ 
+   @override
+-  String get searchKwLaunchScreen => 'splash,startup,launch animation,opening screen,launch sound,launch video';
++  String get searchKwLaunchScreen =>
++      'splash,startup,launch animation,opening screen,launch sound,launch video,skip launch animation,disable launch animation';
+ 
+   @override
+   String get searchKwIconShortcut => 'shortcut,custom icon,home screen picture';
+diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
+index 9047513..876da91 100644
+--- a/app/lib/l10n/gen/app_localizations_zh.dart
++++ b/app/lib/l10n/gen/app_localizations_zh.dart
+@@ -12281,6 +12281,12 @@ class L10nZh extends L10n {
+   @override
+   String get launchPreview => '预览';
+ 
++  @override
++  String get launchAnimation => '关闭启动动画';
++
++  @override
++  String get launchAnimationHint => '冷启动不播约 4 秒动画，直接进入界面；轻点跳过和启动声音也随之不用';
++
+   @override
+   String get launchFooter => '图片、动图 8 MB 以内，视频 30 MB 以内。冷启动时完整播放一遍，轻点可跳过';
+ 
+@@ -12353,7 +12359,7 @@ class L10nZh extends L10n {
+   String get iconShortcutFailed => '没能添加，稍后再试';
+ 
+   @override
+-  String get searchKwLaunchScreen => '开屏,启动动画,闪屏,开机画面,欢迎画面,启动声音,开屏视频';
++  String get searchKwLaunchScreen => '开屏,启动动画,闪屏,开机画面,欢迎画面,启动声音,开屏视频,关闭启动动画,跳过动画';
+ 
+   @override
+   String get searchKwIconShortcut => '快捷方式,自定义图标,桌面图片,换图标';
+diff --git a/app/lib/l10n/parts/launch_en.arb b/app/lib/l10n/parts/launch_en.arb
+index 1d7892a..c2f259f 100644
+--- a/app/lib/l10n/parts/launch_en.arb
++++ b/app/lib/l10n/parts/launch_en.arb
+@@ -15,6 +15,8 @@
+   "launchSoundHint": "The video's own sound; quiet when your phone is on silent or vibrate",
+   "launchReplace": "Replace picture or video",
+   "launchPreview": "Preview",
++  "launchAnimation": "Skip launch animation",
++  "launchAnimationHint": "Skip the ~4 s animation on a cold start and open the app right away; the tap-to-skip and launch sound go with it",
+   "launchFooter": "Pictures and animations up to 8 MB, videos up to 30 MB. Plays through once on a cold start; tap to skip.",
+   "launchChanged": "Launch screen changed",
+   "launchChangedSize": "Launch screen changed · {size}",
+@@ -38,6 +40,6 @@
+   "iconShortcutSettings": "Settings",
+   "iconShortcutUnsupported": "This home screen doesn’t take shortcuts",
+   "iconShortcutFailed": "Couldn’t add it. Try again later.",
+-  "searchKwLaunchScreen": "splash,startup,launch animation,opening screen,launch sound,launch video",
++  "searchKwLaunchScreen": "splash,startup,launch animation,opening screen,launch sound,launch video,skip launch animation,disable launch animation",
+   "searchKwIconShortcut": "shortcut,custom icon,home screen picture"
+ }
+diff --git a/app/lib/l10n/parts/launch_zh.arb b/app/lib/l10n/parts/launch_zh.arb
+index bf9eeef..dc08346 100644
+--- a/app/lib/l10n/parts/launch_zh.arb
++++ b/app/lib/l10n/parts/launch_zh.arb
+@@ -15,6 +15,8 @@
+   "launchSoundHint": "视频自带的声音，手机静音或振动时不响",
+   "launchReplace": "更换图片或视频",
+   "launchPreview": "预览",
++  "launchAnimation": "关闭启动动画",
++  "launchAnimationHint": "冷启动不播约 4 秒动画，直接进入界面；轻点跳过和启动声音也随之不用",
+   "launchFooter": "图片、动图 8 MB 以内，视频 30 MB 以内。冷启动时完整播放一遍，轻点可跳过",
+   "launchChanged": "启动画面已更换",
+   "launchChangedSize": "启动画面已更换 · {size}",
+@@ -45,6 +47,6 @@
+   "iconShortcutSettings": "去设置",
+   "iconShortcutUnsupported": "这个桌面不支持添加快捷方式",
+   "iconShortcutFailed": "没能添加，稍后再试",
+-  "searchKwLaunchScreen": "开屏,启动动画,闪屏,开机画面,欢迎画面,启动声音,开屏视频",
++  "searchKwLaunchScreen": "开屏,启动动画,闪屏,开机画面,欢迎画面,启动声音,开屏视频,关闭启动动画,跳过动画",
+   "searchKwIconShortcut": "快捷方式,自定义图标,桌面图片,换图标"
+ }
+diff --git a/app/lib/launch/launch_state.dart b/app/lib/launch/launch_state.dart
+index 618831d..8c70805 100644
+--- a/app/lib/launch/launch_state.dart
++++ b/app/lib/launch/launch_state.dart
+@@ -26,7 +26,9 @@ import 'dart:ui' as ui;
+ import 'package:flutter/foundation.dart';
+ import 'package:flutter/scheduler.dart';
+ import 'package:flutter/services.dart';
++import 'package:shared_preferences/shared_preferences.dart';
+ 
++import '../state/settings_state.dart';
+ import 'custom_launch.dart';
+ import 'launch_media.dart';
+ import 'startup_trace.dart';
+@@ -209,6 +211,7 @@ class LaunchController extends ChangeNotifier {
+     this.channel = const LaunchChannel(),
+     this.handOverWait = const Duration(milliseconds: 700),
+     this.native = true,
++    this.animationOff = false,
+   });
+ 
+   /// This cold start's launch screen; null once it is gone or when there is none.
+@@ -228,6 +231,11 @@ class LaunchController extends ChangeNotifier {
+   /// Talks to the native side (false: a preview inside the app).
+   final bool native;
+ 
++  /// 设置 → 主题 → 启动画面「关闭」: no launch animation. The first frame's
++  /// hand-over still covers the system splash, then the layer fades straight
++  /// into the app as soon as it can — the ~4 s motion never plays.
++  final bool animationOff;
++
+   LaunchPhase _phase = LaunchPhase.cover;
+   LaunchPhase get phase => _phase;
+ 
+@@ -287,15 +295,23 @@ class LaunchController extends ChangeNotifier {
+     try {
+       final customFuture = CustomLaunch.load().catchError((Object _) => null);
+       unawaited(customFuture);
++      final animationOffFuture = _animationOff();
++      unawaited(animationOffFuture);
+       final snapshot = await LaunchSnapshot.fromMap(await channel.begin());
+       if (snapshot == null) return null;
+       final stored = await customFuture;
+       final custom = stored != null && stored.on ? stored : null;
++      final animationOff = await animationOffFuture;
+       if (_gaveUp) {
+         snapshot.icon?.dispose();
+         return null;
+       }
+-      final controller = LaunchController(snapshot: snapshot, custom: custom, channel: channel);
++      final controller = LaunchController(
++        snapshot: snapshot,
++        custom: custom,
++        channel: channel,
++        animationOff: animationOff,
++      );
+       channel.listen(controller.handOver);
+       if (custom != null) unawaited(controller.openMedia(screen ?? _screen()));
+       active.value = controller;
+@@ -306,6 +322,18 @@ class LaunchController extends ChangeNotifier {
+     }
+   }
+ 
++  /// 设置 → 主题 → 启动画面「关闭」, read once at the very start: the first
++  /// frame already knows whether the motion will play. A read failure keeps
++  /// the animation (the default).
++  static Future<bool> _animationOff() async {
++    try {
++      final prefs = await SharedPreferences.getInstance();
++      return !(prefs.getBool(AppSettings.launchAnimationKey) ?? true);
++    } catch (_) {
++      return false;
++    }
++  }
++
+   static Size _screen() {
+     final views = ui.PlatformDispatcher.instance.views;
+     return views.isEmpty ? const Size(1080, 2400) : views.first.physicalSize;
+@@ -400,8 +428,9 @@ class LaunchController extends ChangeNotifier {
+ 
+   /// What the launch screen still covers (before the hand-over too), with motion allowed: its
+   /// whole round on every cold start of the app, whatever the engine is doing (the user's own
+-  /// picture opening, then however long it is; the default whale, 4.3 s).
+-  bool get _coldHold => !_skipped && !_reduced;
++  /// picture opening, then however long it is; the default whale, 4.3 s). 设置里关了动画:
++  /// nothing is waited for.
++  bool get _coldHold => !_skipped && !_reduced && !animationOff;
+ 
+   /// Whether the launch screen stays although the app is ready: until its motion has played its
+   /// round (the engine running, starting or off). A tap ends it.
+@@ -454,7 +483,7 @@ class LaunchController extends ChangeNotifier {
+   void _play() {
+     _handOverTimer?.cancel();
+     if (_phase != LaunchPhase.cover) return;
+-    _phase = _skipped ? LaunchPhase.leaving : LaunchPhase.playing;
++    _phase = _skipped || animationOff ? LaunchPhase.leaving : LaunchPhase.playing;
+     notifyListeners();
+     _leaveIfDone();
+   }
+diff --git a/app/lib/state/settings_state.dart b/app/lib/state/settings_state.dart
+index 9abb9f2..f468cb4 100644
+--- a/app/lib/state/settings_state.dart
++++ b/app/lib/state/settings_state.dart
+@@ -24,6 +24,7 @@ class AppSettings {
+     this.chatSuggestions = true,
+     this.hardwareEnterSends = false,
+     this.openNewChatOnLaunch = false,
++    this.launchAnimation = true,
+     this.chatTextScale = 1.0,
+     this.foldCompletedTurns = true,
+     this.visualReplies = true,
+@@ -64,6 +65,10 @@ class AppSettings {
+   /// 打开 App 时直接进「新对话」,不接回上次关掉时的那段会话。
+   final bool openNewChatOnLaunch;
+ 
++  /// 冷启动时播放启动画面动画（默认小鲸鱼，或用户自己的画面）。关闭后
++  /// 不播约 4 s 动画，界面可用即收，首帧交接与必要初始化照旧。
++  final bool launchAnimation;
++
+   /// Size of chat content relative to the system setting (header and
+   /// composer keep theirs). One of [chatTextScales].
+   final double chatTextScale;
+@@ -91,6 +96,10 @@ class AppSettings {
+   /// A DeepSeek key or a custom provider on the local engine.
+   bool get hasModelAccess => hasApiKey || customProviderIds.isNotEmpty;
+ 
++  /// SharedPreferences key for [launchAnimation]; read before the app runs by
++  /// lib/launch/launch_state.dart, so it is public.
++  static const launchAnimationKey = 'launch_animation';
++
+   AppSettings copyWith({
+     String? apiKey,
+     ThemeMode? themeMode,
+@@ -103,6 +112,7 @@ class AppSettings {
+     bool? chatSuggestions,
+     bool? hardwareEnterSends,
+     bool? openNewChatOnLaunch,
++    bool? launchAnimation,
+     double? chatTextScale,
+     bool? foldCompletedTurns,
+     bool? visualReplies,
+@@ -121,6 +131,7 @@ class AppSettings {
+     chatSuggestions: chatSuggestions ?? this.chatSuggestions,
+     hardwareEnterSends: hardwareEnterSends ?? this.hardwareEnterSends,
+     openNewChatOnLaunch: openNewChatOnLaunch ?? this.openNewChatOnLaunch,
++    launchAnimation: launchAnimation ?? this.launchAnimation,
+     chatTextScale: chatTextScale ?? this.chatTextScale,
+     foldCompletedTurns: foldCompletedTurns ?? this.foldCompletedTurns,
+     visualReplies: visualReplies ?? this.visualReplies,
+@@ -222,6 +233,7 @@ class SettingsController extends Notifier<AppSettings> {
+       chatSuggestions: prefs?.getBool(_chatSuggestionsKey) ?? true,
+       hardwareEnterSends: prefs?.getBool(_hardwareEnterKey) ?? false,
+       openNewChatOnLaunch: prefs?.getBool(_openNewChatKey) ?? false,
++      launchAnimation: prefs?.getBool(AppSettings.launchAnimationKey) ?? true,
+       chatTextScale: _knownScale(prefs?.getDouble(_chatTextScaleKey)),
+       foldCompletedTurns: prefs?.getBool(_foldTurnsKey) ?? true,
+       visualReplies: prefs?.getBool(_visualRepliesKey) ?? true,
+@@ -353,6 +365,14 @@ class SettingsController extends Notifier<AppSettings> {
+     await prefs.setBool(_openNewChatKey, value);
+   }
+ 
++  Future<void> setLaunchAnimation(bool value) async {
++    await _loaded;
++    if (!ref.mounted) return;
++    state = state.copyWith(launchAnimation: value);
++    final prefs = await SharedPreferences.getInstance();
++    await prefs.setBool(AppSettings.launchAnimationKey, value);
++  }
++
+   Future<void> setChatSuggestions(bool value) async {
+     await _loaded;
+     if (!ref.mounted) return;
+diff --git a/app/lib/ui/settings/appearance/launch_screen_section.dart b/app/lib/ui/settings/appearance/launch_screen_section.dart
+index 99f1991..8f2f58c 100644
+--- a/app/lib/ui/settings/appearance/launch_screen_section.dart
++++ b/app/lib/ui/settings/appearance/launch_screen_section.dart
+@@ -26,6 +26,7 @@ import '../../../launch/launch_import.dart';
+ import '../../../launch/launch_media.dart';
+ import '../../../launch/launch_motion.dart';
+ import '../../../state/launch_screen_state.dart';
++import '../../../state/settings_state.dart';
+ import '../../common/brief_notice.dart';
+ import '../../common/expand_reveal.dart';
+ import '../../common/pressable.dart';
+@@ -79,6 +80,7 @@ class _LaunchScreenSectionState extends ConsumerState<LaunchScreenSection> {
+   Widget build(BuildContext context) {
+     final l10n = context.l10n;
+     final custom = ref.watch(customLaunchProvider).value;
++    final launchAnimation = ref.watch(settingsProvider.select((s) => s.launchAnimation));
+     final on = custom != null && custom.on;
+     final notifier = ref.read(customLaunchProvider.notifier);
+     return Column(
+@@ -139,6 +141,13 @@ class _LaunchScreenSectionState extends ConsumerState<LaunchScreenSection> {
+           title: l10n.launchPreview,
+           onTap: () => unawaited(showLaunchPreview(context, custom: on ? custom : null)),
+         ),
++        SettingsSwitchTile(
++          key: const ValueKey('launch-animation'),
++          title: l10n.launchAnimation,
++          subtitle: l10n.launchAnimationHint,
++          value: launchAnimation,
++          onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setLaunchAnimation(v)),
++        ),
+       ],
+     );
+   }
+diff --git a/app/test/launch/launch_animation_off_test.dart b/app/test/launch/launch_animation_off_test.dart
+new file mode 100644
+index 0000000..5151a6f
+--- /dev/null
++++ b/app/test/launch/launch_animation_off_test.dart
+@@ -0,0 +1,90 @@
++// #3168 启动画面可关: with 设置 → 主题 → 启动画面「关闭」on, the ~4 s launch
++// motion never plays — the first frame's hand-over still covers the system
++// splash, then the layer fades straight into the app.
++
++import 'package:dsh_app/launch/launch_state.dart';
++import 'package:dsh_app/state/settings_state.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++import 'support.dart';
++
++void main() {
++  late FakeLaunchChannel channel;
++
++  setUp(() {
++    channel = FakeLaunchChannel();
++    SharedPreferences.setMockInitialValues({});
++    LaunchController.resetGaveUp();
++  });
++
++  tearDown(() => LaunchController.active.value = null);
++
++  Future<LaunchController> start(WidgetTester tester, {required bool systemSplash}) async {
++    usePhone(tester);
++    final controller = LaunchController(
++      snapshot: snapshotFor(sdk: systemSplash ? 35 : 30, systemSplash: systemSplash),
++      channel: channel,
++      animationOff: true,
++    );
++    await tester.pumpWidget(launchApp(controller));
++    return controller;
++  }
++
++  testWidgets('animation off: no whale, the layer fades straight into the app', (tester) async {
++    final c = await start(tester, systemSplash: false);
++    await tester.pump();
++    // The motion never starts: straight from the first frame into the fade,
++    // with the whale's timeline still at 0.
++    expect(c.phase, LaunchPhase.leaving);
++    expect(whaleMs(tester), 0);
++    await tester.pump(const Duration(milliseconds: 320));
++    expect(c.phase, LaunchPhase.gone);
++    expect(find.text('home'), findsOneWidget);
++  });
++
++  testWidgets('animation off on Android 12+: the splash still hands over, then the layer fades', (tester) async {
++    final c = await start(tester, systemSplash: true);
++    await tester.pump();
++    expect(c.phase, LaunchPhase.cover);
++    expect(channel.calls, isNot(contains('reveal')));
++    const vendor = Rect.fromLTWH(115, 342, 160, 160);
++    final handing = c.handOver(vendor);
++    await tester.pump();
++    await tester.pump();
++    await tester.pump();
++    await handing;
++    expect(channel.calls, contains('reveal'));
++    expect(c.phase, LaunchPhase.leaving);
++    expect(whaleMs(tester), 0);
++    await tester.pump(const Duration(milliseconds: 320));
++    expect(c.phase, LaunchPhase.gone);
++    expect(find.text('home'), findsOneWidget);
++  });
++
++  testWidgets('default: the motion still plays', (tester) async {
++    usePhone(tester);
++    final c = LaunchController(snapshot: snapshotFor(sdk: 30, systemSplash: false), channel: channel);
++    await tester.pumpWidget(launchApp(c));
++    await tester.pump();
++    expect(c.phase, LaunchPhase.playing);
++    c
++      ..skip()
++      ..ready();
++    await tester.pump(const Duration(seconds: 1));
++    await tester.pump(const Duration(seconds: 1));
++  });
++
++  testWidgets('begin reads 关闭启动动画 before the first frame', (tester) async {
++    SharedPreferences.setMockInitialValues({AppSettings.launchAnimationKey: false});
++    final channel = FakeLaunchChannel(
++      answer: {'active': true, 'sdk': 30, 'iconPx': 320, 'background': 0xFFEBF1FE, 'systemSplash': false},
++    );
++    final c = await LaunchController.begin(channel: channel);
++    expect(c, isNotNull);
++    expect(c!.animationOff, isTrue);
++    expect(LaunchController.active.value, same(c));
++    c.gone();
++  });
++}
+diff --git a/app/test/settings/launch_animation_setting_test.dart b/app/test/settings/launch_animation_setting_test.dart
+new file mode 100644
+index 0000000..4676903
+--- /dev/null
++++ b/app/test/settings/launch_animation_setting_test.dart
+@@ -0,0 +1,64 @@
++// #3168 启动画面可关: 设置 → 主题 → 启动画面 has a 「关闭启动动画」switch that
++// persists through SharedPreferences; default is on.
++
++import 'package:dsh_app/state/settings_state.dart';
++import 'package:dsh_app/ui/settings/appearance/launch_screen_section.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_secure_storage/flutter_secure_storage.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++import '../shell/golden_harness.dart';
++
++final _tile = find.byKey(const ValueKey('launch-animation'));
++
++Finder _switch() => find.descendant(of: _tile, matching: find.byType(Switch));
++
++Future<ProviderContainer> pump(WidgetTester tester) async {
++  usePhoneSurface(tester);
++  await tester.pumpWidget(
++    goldenApp(
++      brightness: Brightness.light,
++      home: Scaffold(body: SafeArea(child: ListView(children: const [LaunchScreenSection()]))),
++    ),
++  );
++  final container = ProviderScope.containerOf(tester.element(find.byType(LaunchScreenSection)));
++  for (var i = 0; i < 20 && !container.read(settingsProvider).loaded; i++) {
++    await tester.pump();
++  }
++  expect(container.read(settingsProvider).loaded, isTrue);
++  await tester.pump();
++  return container;
++}
++
++void main() {
++  setUp(() {
++    SharedPreferences.setMockInitialValues({});
++    FlutterSecureStorage.setMockInitialValues({});
++  });
++
++  testWidgets('关闭启动动画 defaults on and persists off', (tester) async {
++    await pump(tester);
++    expect(_tile, findsOneWidget);
++    expect(tester.widget<Switch>(_switch()).value, isTrue);
++    await tester.tap(_tile);
++    await tester.pumpAndSettle();
++    expect((await SharedPreferences.getInstance()).getBool(AppSettings.launchAnimationKey), isFalse);
++  });
++
++  testWidgets('stored off shows the switch off', (tester) async {
++    SharedPreferences.setMockInitialValues({AppSettings.launchAnimationKey: false});
++    await pump(tester);
++    expect(_tile, findsOneWidget);
++    expect(tester.widget<Switch>(_switch()).value, isFalse);
++  });
++
++  testWidgets('turning it back on persists true', (tester) async {
++    SharedPreferences.setMockInitialValues({AppSettings.launchAnimationKey: false});
++    await pump(tester);
++    await tester.tap(_tile);
++    await tester.pumpAndSettle();
++    expect((await SharedPreferences.getInstance()).getBool(AppSettings.launchAnimationKey), isTrue);
++  });
++}
+-- 
+2.55.0.windows.5
+

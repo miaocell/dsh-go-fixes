@@ -14,6 +14,7 @@
 | `patches/0006-feat-terminal-drawer-3246-3034.patch` | [#3246](https://github.com/ccch1mneyyy/dsh-Go/issues/3246) / [#3034](https://github.com/ccch1mneyyy/dsh-Go/issues/3034) | 终端选区：touch 落在选区上时单击默认复制、拖动按近端边缘二次调整，空白处仍走普通点击（唤出键盘，不误复制旧选区）；抽屉多版本会话删除确认提供「仅删当前 / 删除全部版本」，列表与删除全部都按主机完整会话存量（含归档、跨工作区的版本）标注「N 个版本」并一次删净该组。 |
 | `patches/0007-chat-folder-link-markdown-semantics.patch` | [#3152](https://github.com/ccch1mneyyy/dsh-Go/issues/3152) / [#1642](https://github.com/ccch1mneyyy/dsh-Go/issues/1642) | 对话里指向目录的 `file://` 或本地路径链接点击直接进入内置文件浏览器并定位到该目录，目录在工作区外时提示「不在工作区里」；普通文件链接仍按原路径开预览、不额外查询主机。助手回复的 Markdown 段落/列表项/代码块/表格各自成为可聚焦的无障碍节点（TalkBack 逐段导航），复制/分享/朗读仍取原始文本。 |
 | `patches/0008-feat-chat-3011.patch` | [#3011](https://github.com/ccch1mneyyy/dsh-Go/issues/3011) | 输入框有草稿时右下角常驻「麦克风 + 发送」双键，点麦克风听写的结果插入当前光标处（不覆盖已有草稿、不自动发送、结束后可继续编辑）；草稿为空时保持「发送键变麦克风」原行为。 |
+| `patches/0009-feat-launch-3168.patch` | [#3168](https://github.com/ccch1mneyyy/dsh-Go/issues/3168) | 设置→主题→启动画面新增「关闭启动动画」开关（默认开，持久化）；关闭后冷启动不播约 4 s 动画，首帧交接完成后淡出、界面可用即收，必要初始化照旧。默认与自定义启动画面行为不变。 |
 
 ## 应用
 
@@ -29,8 +30,11 @@ git am /path/to/patches/0005-*.patch
 git am /path/to/patches/0006-*.patch
 git am /path/to/patches/0007-*.patch
 git am /path/to/patches/0008-*.patch
+git am /path/to/patches/0009-*.patch
 (cd app && flutter pub get && flutter analyze)
 ```
+
+> Windows 上 0009 里的 `launch_state.dart` 是上游的 CRLF 文件：`git am` 会报 `patch does not apply`，请对 0009 用 `git am --keep-cr`（或用 `git apply`）；Linux/macOS 无此问题。
 
 ## 验证（本机记录）
 
@@ -42,9 +46,10 @@ git am /path/to/patches/0008-*.patch
 - 0006 本批新增测试：`test/terminal/terminal_page_test.dart`（#3246：长按选中后单击选中文字直接复制、复制条消失）、`test/state/drawer_delete_test.dart`（#3034：多版本会话给「仅删当前 / 删除全部版本」，删除全部按主机完整存量一次删净；含跨 workspace 版本与归档 sibling 两个回归用例）全过；`session_deletion_test` / `reply_versions_test` / `terminal_input_configuration_test` / `terminal_paste_owner_test` / `drawer_flows_test` 回归通过。golden 未作为依据。#3246 的真机手感（跨页拖动、二次调整的跟手性）需真机确认。
 - 0007 本批新增测试：`test/folder_link_router_test.dart`（#3152：目录链接进入文件浏览器定位、普通文件/缺失路径不导航、工作区外目录提示引导、普通文件名仍免查询直接预览）、`test/chat/markdown_paragraph_semantics_test.dart`（#1642：三段回复为三个可聚焦节点，标题/列表项/代码/表格单元格各自成节点）全过；`issue23_markdown_links_test` / `issue35_artifact_links_test` / `chat_semantics_test` / `files_page_test` 回归通过。golden 未作为依据。TalkBack 逐段导航与跨项目工作区的真机手感需真机确认。
 - 0008 本批新增测试：`test/chat/composer_voice_test.dart`（#3011：有草稿时麦克风与发送双键常驻，点麦克风听写插入当前光标处、不覆盖、不自动发送、结束后可继续编辑；空草稿仍发送键变麦克风）全过；`composer_geometry_test` / `composer_rebuild_test` / `composer_keyboard_test` / `compact_composer_test` / `voice_*` 回归通过。composer_voice 的两个 golden 在 Windows 像素差异（0.25%/0.46%）未作依据，到 Linux CI 重画。#3011 双键布局与录音中的状态需真机确认。
+- 0009 本批新增测试：`test/settings/launch_animation_setting_test.dart`（#3168：设置开关默认开、关闭/重开均持久化）、`test/launch/launch_animation_off_test.dart`（关闭后首帧交接即淡出、鲸鱼时间线停在 0 不播放、Android 12+ 仍先交接系统 splash、`begin` 在首帧前读到设置）全过；`launch_overlay_test` / `launch_root_test` 回归通过。launch_section / appearance 的 golden 与 launch_screen_section 的 choosing 用例在 Windows 上本来就有像素/文件差异，未作为依据（choosing 失败已在未打补丁基线上复现）。多机型真机冷启（动画关闭后直接进入、无黑屏卡死）需用户真机确认。
 - 已用同一份代码编出 arm64 `.test` 并存包自测（不随此仓库发布 APK）。
 
 ## 说明
 
 - 这些补丁不是官方发布，按 AGPL-3.0 提供；合并与取舍由维护者决定。补丁基于上游标签 `v1.8.1`。
-- 对应讨论见上游 issue：[#1532](https://github.com/ccch1mneyyy/dsh-Go/issues/1532)、[#87](https://github.com/ccch1mneyyy/dsh-Go/issues/87)、[#742](https://github.com/ccch1mneyyy/dsh-Go/issues/742)、[#1310](https://github.com/ccch1mneyyy/dsh-Go/issues/1310)、[#595](https://github.com/ccch1mneyyy/dsh-Go/issues/595)、[#2051](https://github.com/ccch1mneyyy/dsh-Go/issues/2051)、[#1570](https://github.com/ccch1mneyyy/dsh-Go/issues/1570)、[#2315](https://github.com/ccch1mneyyy/dsh-Go/issues/2315)、[#2968](https://github.com/ccch1mneyyy/dsh-Go/issues/2968)、[#3073](https://github.com/ccch1mneyyy/dsh-Go/issues/3073)、[#3212](https://github.com/ccch1mneyyy/dsh-Go/issues/3212)、[#3233](https://github.com/ccch1mneyyy/dsh-Go/issues/3233)、[#3006](https://github.com/ccch1mneyyy/dsh-Go/issues/3006)、[#3159](https://github.com/ccch1mneyyy/dsh-Go/issues/3159)、[#3246](https://github.com/ccch1mneyyy/dsh-Go/issues/3246)、[#3034](https://github.com/ccch1mneyyy/dsh-Go/issues/3034)、[#3152](https://github.com/ccch1mneyyy/dsh-Go/issues/3152)、[#1642](https://github.com/ccch1mneyyy/dsh-Go/issues/1642)、[#3011](https://github.com/ccch1mneyyy/dsh-Go/issues/3011)。
+- 对应讨论见上游 issue：[#1532](https://github.com/ccch1mneyyy/dsh-Go/issues/1532)、[#87](https://github.com/ccch1mneyyy/dsh-Go/issues/87)、[#742](https://github.com/ccch1mneyyy/dsh-Go/issues/742)、[#1310](https://github.com/ccch1mneyyy/dsh-Go/issues/1310)、[#595](https://github.com/ccch1mneyyy/dsh-Go/issues/595)、[#2051](https://github.com/ccch1mneyyy/dsh-Go/issues/2051)、[#1570](https://github.com/ccch1mneyyy/dsh-Go/issues/1570)、[#2315](https://github.com/ccch1mneyyy/dsh-Go/issues/2315)、[#2968](https://github.com/ccch1mneyyy/dsh-Go/issues/2968)、[#3073](https://github.com/ccch1mneyyy/dsh-Go/issues/3073)、[#3212](https://github.com/ccch1mneyyy/dsh-Go/issues/3212)、[#3233](https://github.com/ccch1mneyyy/dsh-Go/issues/3233)、[#3006](https://github.com/ccch1mneyyy/dsh-Go/issues/3006)、[#3159](https://github.com/ccch1mneyyy/dsh-Go/issues/3159)、[#3246](https://github.com/ccch1mneyyy/dsh-Go/issues/3246)、[#3034](https://github.com/ccch1mneyyy/dsh-Go/issues/3034)、[#3152](https://github.com/ccch1mneyyy/dsh-Go/issues/3152)、[#1642](https://github.com/ccch1mneyyy/dsh-Go/issues/1642)、[#3011](https://github.com/ccch1mneyyy/dsh-Go/issues/3011)、[#3168](https://github.com/ccch1mneyyy/dsh-Go/issues/3168)。
