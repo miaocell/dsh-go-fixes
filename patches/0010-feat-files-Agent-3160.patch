@@ -1,0 +1,461 @@
+From 8546de3737981f1a72400200435dce3b24cad0fb Mon Sep 17 00:00:00 2001
+From: miao <18757758186@163.com>
+Date: Fri, 11 Dec 2026 03:32:29 +0800
+Subject: [PATCH] =?UTF-8?q?feat(files):=20=E6=96=87=E4=BB=B6=E6=B5=8F?=
+ =?UTF-8?q?=E8=A7=88=E9=A1=B5=E5=BA=95=E9=83=A8=E5=8A=A0=E8=BE=93=E5=85=A5?=
+ =?UTF-8?q?=E6=9D=A1=EF=BC=8C=E5=8F=AF=E7=9B=B4=E6=8E=A5=E8=BF=BD=E9=97=AE?=
+ =?UTF-8?q?=20Agent=20(#3160)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ app/lib/ui/files/files_page.dart            | 184 +++++++++++++++++---
+ app/test/files/files_geometry_test.dart     |   7 +-
+ app/test/files/files_page_test.dart         |  14 +-
+ app/test/files/support/files_harness.dart   |   6 +-
+ app/test/files/workspace_followup_test.dart |  98 +++++++++++
+ 5 files changed, 279 insertions(+), 30 deletions(-)
+ create mode 100644 app/test/files/workspace_followup_test.dart
+
+diff --git a/app/lib/ui/files/files_page.dart b/app/lib/ui/files/files_page.dart
+index f07e53a..5c13ff2 100644
+--- a/app/lib/ui/files/files_page.dart
++++ b/app/lib/ui/files/files_page.dart
+@@ -1,14 +1,18 @@
+ // 文件: one conversation's workspace as a list page — the official file panel
+ // (`dsh-client-ui-sidebar-files`) and its document preview, native.
+ 
++import 'dart:async';
+ import 'dart:math' as math;
+ 
+ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import '../../l10n/l10n.dart';
++import '../../state/chat_state.dart' show SendMode, chatProvider;
+ import '../../state/connection_state.dart';
++import '../../state/draft_store.dart';
+ import '../../state/workspace_state.dart';
++import '../chat/composer.dart';
+ import '../shell/page_frame.dart';
+ import '../theme/theme.dart';
+ import 'workspace_browser.dart';
+@@ -24,7 +28,12 @@ String homePath(String path, String? home) {
+ /// 文件 (list page): large title with the workspace folder as subtitle, then the
+ /// search field, path capsules and the current folder. Pull to refresh; updates
+ /// itself while the agent writes files; back goes up a folder first.
+-class WorkspaceFilesPage extends ConsumerWidget {
++///
++/// A composer sits under the list so a follow-up can be sent to the agent
++/// without leaving the file browser (#3160). It reuses the conversation's
++/// draft and `chatProvider.send`, so a draft survives folder changes and a
++/// send that did not go out comes back into the field.
++class WorkspaceFilesPage extends ConsumerStatefulWidget {
+   const WorkspaceFilesPage({super.key, required this.sessionId, this.initialPath = '', this.now});
+ 
+   final String sessionId;
+@@ -40,32 +49,161 @@ class WorkspaceFilesPage extends ConsumerWidget {
+   );
+ 
+   @override
+-  Widget build(BuildContext context, WidgetRef ref) {
++  ConsumerState<WorkspaceFilesPage> createState() => _WorkspaceFilesPageState();
++}
++
++class _WorkspaceFilesPageState extends ConsumerState<WorkspaceFilesPage> {
++  late final TextEditingController _input = TextEditingController(text: _draftText());
++  final _focus = FocusNode();
++  bool _sending = false;
++
++  String _draftText() => ref.read(draftStoreProvider).drafts[widget.sessionId]?.text ?? '';
++
++  void _saveDraft() => ref.read(draftStoreProvider.notifier).save(widget.sessionId, _input.text, const []);
++
++  @override
++  void initState() {
++    super.initState();
++    _input.addListener(_saveDraft);
++    // The draft store may still be reading shared preferences: once it has,
++    // the conversation's real draft wins over the empty start.
++    ref.listenManual(draftStoreProvider.select((s) => s.loaded), (_, loaded) {
++      if (!loaded || !mounted) return;
++      final stored = _draftText();
++      if (_input.text != stored) {
++        _input.value = TextEditingValue(text: stored, selection: TextSelection.collapsed(offset: stored.length));
++      }
++    });
++  }
++
++  @override
++  void dispose() {
++    _input.removeListener(_saveDraft);
++    _input.dispose();
++    _focus.dispose();
++    super.dispose();
++  }
++
++  Future<void> _send() async {
++    final text = _input.text.trim();
++    if (text.isEmpty || _sending) return;
++    setState(() => _sending = true);
++    bool ok = false;
++    try {
++      ok = await ref.read(chatProvider(widget.sessionId).notifier).send(text, mode: SendMode.now);
++    } finally {
++      if (mounted) setState(() => _sending = false);
++    }
++    if (!mounted) return;
++    if (ok) {
++      _input.clear();
++      _saveDraft();
++    }
++    // Not sent: the draft stays in the field (and in the store).
++  }
++
++  void _stop() {
++    unawaited(ref.read(chatProvider(widget.sessionId).notifier).cancel());
++  }
++
++  @override
++  Widget build(BuildContext context) {
+     final l10n = context.l10n;
++    final sessionId = widget.sessionId;
+     final root = ref.watch(workspaceRootProvider(sessionId));
+     final home = ref.watch(activeConnectionProvider.select((c) => c.value?.client.mux.generation?.home));
+     final theme = Theme.of(context);
+-    return WorkspaceBrowser(
+-      sessionId: sessionId,
+-      initialPath: initialPath,
+-      handleBack: true,
+-      now: now,
+-      builder: (context, slivers, refresh) => RefreshIndicator(
+-        onRefresh: refresh,
+-        edgeOffset: MediaQuery.paddingOf(context).top + 56,
+-        child: AppPage(
+-          title: l10n.botsFiles,
+-          subtitle: root == null
+-              ? null
+-              : TailPath(
+-                  homePath(root, home),
+-                  style: AppType.mono(size: 12.5, height: 1.4, color: theme.colorScheme.onSurfaceVariant),
+-                ),
+-          slivers: [
+-            ...slivers,
+-            // Short folders still pull to refresh.
+-            const WorkspaceFillRest(),
+-          ],
++    final chat = ref.watch(chatProvider(sessionId).select((s) => (running: s.running, stopping: s.stopping)));
++    final connected = ref.watch(workspaceSourceProvider(sessionId)) != null;
++    return Scaffold(
++      backgroundColor: Colors.transparent,
++      body: WorkspaceBrowser(
++        sessionId: sessionId,
++        initialPath: widget.initialPath,
++        handleBack: true,
++        now: widget.now,
++        builder: (context, slivers, refresh) => RefreshIndicator(
++          onRefresh: refresh,
++          edgeOffset: MediaQuery.paddingOf(context).top + 56,
++          child: AppPage(
++            title: l10n.botsFiles,
++            subtitle: root == null
++                ? null
++                : TailPath(
++                    homePath(root, home),
++                    style: AppType.mono(size: 12.5, height: 1.4, color: theme.colorScheme.onSurfaceVariant),
++                  ),
++            slivers: [
++              ...slivers,
++              // Short folders still pull to refresh.
++              const WorkspaceFillRest(),
++            ],
++          ),
++        ),
++      ),
++      bottomNavigationBar: _FilesComposerBar(
++        controller: _input,
++        focusNode: _focus,
++        connected: connected,
++        running: chat.running,
++        stopping: chat.stopping,
++        busy: _sending,
++        onSend: _send,
++        onStop: _stop,
++      ),
++    );
++  }
++}
++
++/// The composer under the file list: the chat page's own [Composer], with the
++/// voice keys and the model pill left to the chat (this one only sends text).
++class _FilesComposerBar extends StatelessWidget {
++  const _FilesComposerBar({
++    required this.controller,
++    required this.focusNode,
++    required this.connected,
++    required this.running,
++    required this.stopping,
++    required this.busy,
++    required this.onSend,
++    required this.onStop,
++  });
++
++  final TextEditingController controller;
++  final FocusNode focusNode;
++  final bool connected;
++  final bool running;
++  final bool stopping;
++  final bool busy;
++  final VoidCallback onSend;
++  final VoidCallback onStop;
++
++  @override
++  Widget build(BuildContext context) {
++    final bottom = MediaQuery.paddingOf(context).bottom;
++    return DecoratedBox(
++      decoration: BoxDecoration(
++        color: DshSurfaces.of(context).backdropTop,
++        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5))),
++      ),
++      child: SafeArea(
++        top: false,
++        bottom: bottom > 0,
++        child: Padding(
++          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
++          child: Composer(
++            controller: controller,
++            focusNode: focusNode,
++            connected: connected,
++            running: running,
++            stopping: stopping,
++            busy: busy,
++            sessionReady: true,
++            onSend: onSend,
++            onStop: onStop,
++            sendSound: true,
++            maxLines: 4,
++          ),
+         ),
+       ),
+     );
+diff --git a/app/test/files/files_geometry_test.dart b/app/test/files/files_geometry_test.dart
+index 0fb3318..636d3c6 100644
+--- a/app/test/files/files_geometry_test.dart
++++ b/app/test/files/files_geometry_test.dart
+@@ -35,6 +35,9 @@ Future<void> _pump(WidgetTester tester, {String path = 'lib', double textScale =
+ 
+ Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
+ 
++/// The search field, not the follow-up composer under the list.
++Finder get _searchField => find.descendant(of: find.byType(WorkspaceSearchField), matching: find.byType(TextField));
++
+ void _near(double actual, double expected, String what) =>
+     expect(actual, moreOrLessEquals(expected, epsilon: 0.5), reason: what);
+ 
+@@ -92,7 +95,7 @@ void main() {
+     await _pump(tester);
+     final empty = _rect(tester, find.byType(WorkspaceSearchField));
+     expect(empty.height, WorkspaceSearchField.height);
+-    await tester.enterText(find.byType(TextField), 'main');
++    await tester.enterText(_searchField, 'main');
+     await tester.pump(const Duration(milliseconds: 300));
+     await pumpFrames(tester, 4);
+     final typed = _rect(tester, find.byType(WorkspaceSearchField));
+@@ -125,7 +128,7 @@ void main() {
+   testWidgets('narrow screen at 1.3× text: nothing overflows', (tester) async {
+     await _pump(tester, path: 'lib', textScale: 1.3, size: const Size(360, 780));
+     expect(tester.takeException(), isNull);
+-    await tester.enterText(find.byType(TextField), 'login');
++    await tester.enterText(_searchField, 'login');
+     await tester.pump(const Duration(milliseconds: 300));
+     await pumpFrames(tester, 4);
+     expect(tester.takeException(), isNull);
+diff --git a/app/test/files/files_page_test.dart b/app/test/files/files_page_test.dart
+index 3a3a597..8a89649 100644
+--- a/app/test/files/files_page_test.dart
++++ b/app/test/files/files_page_test.dart
+@@ -35,6 +35,9 @@ Future<MemoryWorkspace> _pump(WidgetTester tester, {MemoryWorkspace? workspace,
+ 
+ double _y(WidgetTester tester, String text) => tester.getTopLeft(find.text(text)).dy;
+ 
++/// The search field, not the follow-up composer under the list.
++Finder get _searchField => find.descendant(of: find.byType(WorkspaceSearchField), matching: find.byType(TextField));
++
+ /// Clipboard writes.
+ List<String> _clipboard(WidgetTester tester) {
+   final copied = <String>[];
+@@ -111,7 +114,7 @@ void main() {
+ 
+   testWidgets('search spans the workspace; a folder hit opens it', (tester) async {
+     final ws = await _pump(tester);
+-    await tester.enterText(find.byType(TextField), 'login');
++    await tester.enterText(_searchField, 'login');
+     await tester.pump(const Duration(milliseconds: 300));
+     await pumpFrames(tester, 4);
+     expect(ws.calls, contains('search login'));
+@@ -121,7 +124,7 @@ void main() {
+     expect(find.text('lib'), findsOneWidget);
+     expect(find.text('test'), findsOneWidget);
+ 
+-    await tester.enterText(find.byType(TextField), 'ass');
++    await tester.enterText(_searchField, 'ass');
+     await tester.pump(const Duration(milliseconds: 300));
+     await pumpFrames(tester, 4);
+     await tester.tap(find.text('assets'));
+@@ -129,9 +132,9 @@ void main() {
+     expect(ws.calls, contains('list assets'));
+     expect(find.text('空文件夹'), findsOneWidget);
+     // Search is over once a folder opens.
+-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
++    expect(tester.widget<TextField>(_searchField).controller!.text, '');
+ 
+-    await tester.enterText(find.byType(TextField), 'zzz');
++    await tester.enterText(_searchField, 'zzz');
+     await tester.pump(const Duration(milliseconds: 300));
+     await pumpFrames(tester, 4);
+     expect(find.text('没有找到'), findsOneWidget);
+@@ -185,6 +188,9 @@ void main() {
+     ws.write('report.md', '# 报告');
+     await tester.pump(const Duration(milliseconds: 300));
+     await pumpFrames(tester, 12);
++    // The follow-up composer takes the bottom strip: bring the new row in.
++    final scrollable = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
++    await tester.scrollUntilVisible(find.text('report.md'), 200, scrollable: scrollable);
+     expect(find.text('report.md'), findsOneWidget);
+ 
+     ws.delete('pubspec.yaml');
+diff --git a/app/test/files/support/files_harness.dart b/app/test/files/support/files_harness.dart
+index 1beb379..131c1cb 100644
+--- a/app/test/files/support/files_harness.dart
++++ b/app/test/files/support/files_harness.dart
+@@ -1,4 +1,5 @@
+ import 'package:dsh_app/state/artifact_files.dart';
++import 'package:dsh_app/state/chat_state.dart';
+ import 'package:dsh_app/state/connection_state.dart';
+ import 'package:dsh_app/state/workspace_state.dart';
+ import 'package:flutter/material.dart';
+@@ -10,12 +11,15 @@ import 'memory_workspace.dart';
+ 
+ export 'memory_workspace.dart';
+ 
+-/// Overrides that put [workspace] behind the 文件 page and previews.
++/// Overrides that put [workspace] behind the 文件 page and previews. The chat
++/// controller is faked too: the file page's composer reads it for send/stop,
++/// and the real one would try to connect its client's mux.
+ List<Override> workspaceOverrides(MemoryWorkspace workspace, {bool knownRoot = true, HostConnection? connection}) => [
+   workspaceSourceProvider.overrideWith((ref, id) => workspace),
+   workspaceRootProvider.overrideWith((ref, id) => knownRoot ? workspace.root : null),
+   activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(connection ?? fakeConnection)),
+   artifactThumbnailProvider.overrideWith((ref, key) async => null),
++  chatProvider.overrideWith2((id) => FakeChatController(id, const ChatState(loading: false))),
+ ];
+ 
+ /// [home] in the test app, with [workspace] behind it.
+diff --git a/app/test/files/workspace_followup_test.dart b/app/test/files/workspace_followup_test.dart
+new file mode 100644
+index 0000000..2f9a979
+--- /dev/null
++++ b/app/test/files/workspace_followup_test.dart
+@@ -0,0 +1,98 @@
++// 文件 page: a composer under the list sends a follow-up to the agent without
++// leaving the browser (#3160). It reuses the conversation's draft and
++// chatProvider.send, so a draft survives folder changes and a failed send.
++
++import 'dart:convert';
++
++import 'package:dsh_app/state/chat_state.dart';
++import 'package:dsh_app/state/draft_store.dart';
++import 'package:dsh_app/ui/chat/composer.dart';
++import 'package:dsh_app/ui/common/breadcrumb_row.dart';
++import 'package:dsh_app/ui/files/files_page.dart';
++import 'package:dsh_app/ui/theme/app_icons.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++
++import '../chat/support/harness.dart';
++import 'support/files_harness.dart';
++
++Finder get _composerField => find.descendant(of: find.byType(Composer), matching: find.byType(TextField));
++Finder get _sendKey => find.byIcon(AppIcons.send);
++
++void main() {
++  setUpAll(loadTestFonts);
++  setUp(() => SharedPreferences.setMockInitialValues({}));
++
++  ProviderContainer filesContainer(WidgetTester tester) =>
++      ProviderScope.containerOf(tester.element(find.byType(WorkspaceFilesPage)));
++
++  Future<FakeChatController> pumpFiles(WidgetTester tester, {String draft = ''}) async {
++    usePhoneView(tester);
++    if (draft.isNotEmpty) {
++      SharedPreferences.setMockInitialValues({
++        'chat_drafts_v1': jsonEncode({
++          's1': {'t': draft, 'at': DateTime(2026, 10, 24).millisecondsSinceEpoch},
++        }),
++      });
++    }
++    await tester.pumpWidget(
++      filesApp(
++        const WorkspaceFilesPage(sessionId: 's1'),
++        sampleWorkspace(),
++      ),
++    );
++    await pumpFrames(tester, 8);
++    // The shared files harness fakes chatProvider; fetch the controller the
++    // page is using so sends and send results can be asserted.
++    return filesContainer(tester).read(chatProvider('s1').notifier) as FakeChatController;
++  }
++
++  testWidgets('the composer sends a follow-up without leaving the browser', (tester) async {
++    final chat = await pumpFiles(tester);
++    expect(_sendKey, findsOneWidget);
++
++    await tester.enterText(_composerField, '把这个文件重构一下');
++    await tester.pump();
++    await tester.tap(_sendKey);
++    await pumpFrames(tester, 8);
++
++    expect(chat.sent, ['把这个文件重构一下']);
++    // Still in the file browser, not bounced back to the chat.
++    expect(find.byType(WorkspaceFilesPage), findsOneWidget);
++    expect(find.text('README.md'), findsOneWidget);
++    // Sent: the field and the draft are both empty again.
++    expect(tester.widget<TextField>(_composerField).controller!.text, isEmpty);
++    expect(filesContainer(tester).read(draftStoreProvider).drafts['s1'], isNull);
++  });
++
++  testWidgets('the draft survives folder changes and a failed send', (tester) async {
++    final chat = await pumpFiles(tester);
++    chat.sendResult = Future.value(false);
++
++    await tester.enterText(_composerField, '先别发');
++    await tester.pump();
++    // Into a folder and back: the draft stays in the field.
++    await tester.tap(find.text('lib'));
++    await pumpFrames(tester, 8);
++    expect(find.text('main.dart'), findsOneWidget);
++    expect(tester.widget<TextField>(_composerField).controller!.text, '先别发');
++    await tester.tap(find.widgetWithText(BreadcrumbCapsule, '工作区'));
++    await pumpFrames(tester, 8);
++    expect(tester.widget<TextField>(_composerField).controller!.text, '先别发');
++
++    // The send did not go out: the text stays put (and is saved as the draft).
++    await tester.tap(_sendKey);
++    await pumpFrames(tester, 8);
++    expect(chat.sent, ['先别发']);
++    expect(tester.widget<TextField>(_composerField).controller!.text, '先别发');
++    expect(filesContainer(tester).read(draftStoreProvider).drafts['s1']?.text, '先别发');
++  });
++
++  testWidgets('a draft saved by the chat page is offered in the file browser', (tester) async {
++    await pumpFiles(tester, draft: '看下这个文件');
++    expect(tester.widget<TextField>(_composerField).controller!.text, '看下这个文件');
++    expect(_sendKey, findsOneWidget);
++  });
++}
+-- 
+2.55.0.windows.5
+
