@@ -11,6 +11,7 @@
 | `patches/0003-chat-immersive-reading-responsive-tables.patch` | [#1570](https://github.com/ccch1mneyyy/dsh-Go/issues/1570) / [#2315](https://github.com/ccch1mneyyy/dsh-Go/issues/2315) | 聊天页手指下读 120px 进入沉浸阅读（收顶栏/输入条/键盘），回拉 24px 或到顶还原；Markdown 表格 2–3 列弹性折行、4 列以上转卡片并可切回横表，消除横向滚动。 |
 | `patches/0004-chat-question-draft-time-launch-feel.patch` | [#2968](https://github.com/ccch1mneyyy/dsh-Go/issues/2968) / [#3073](https://github.com/ccch1mneyyy/dsh-Go/issues/3073) / [#3212](https://github.com/ccch1mneyyy/dsh-Go/issues/3212) / [#3233](https://github.com/ccch1mneyyy/dsh-Go/issues/3233) | 单选提问卡切换选项时不再清空/收起已写的「其他回答」（先写自填再点选项也不丢）；原生聊天消息右下角显示时间（HH:mm）；设置→界面新增「启动进入新对话」，冷启动不接回上次会话；鲸鱼岛直连 `HapticFeedback` 的震动改走「触感反馈」总开关。 |
 | `patches/0005-composer-expand-chat-text-small.patch` | [#3006](https://github.com/ccch1mneyyy/dsh-Go/issues/3006) / [#3159](https://github.com/ccch1mneyyy/dsh-Go/issues/3159) | 输入框右侧加展开键：点开整屏编辑长文，写完带回输入框；「对话字号」新增更小一档（0.75≈12px），放宽下限。 |
+| `patches/0006-feat-terminal-drawer-3246-3034.patch` | [#3246](https://github.com/ccch1mneyyy/dsh-Go/issues/3246) / [#3034](https://github.com/ccch1mneyyy/dsh-Go/issues/3034) | 终端选区：touch 落在选区上时单击默认复制、拖动按近端边缘二次调整，空白处仍走普通点击（唤出键盘，不误复制旧选区）；抽屉多版本会话删除确认提供「仅删当前 / 删除全部版本」，列表与删除全部都按主机完整会话存量（含归档、跨工作区的版本）标注「N 个版本」并一次删净该组。 |
 
 ## 应用
 
@@ -23,6 +24,7 @@ git am /path/to/patches/0002-*.patch
 git am /path/to/patches/0003-*.patch
 git am /path/to/patches/0004-*.patch
 git am /path/to/patches/0005-*.patch
+git am /path/to/patches/0006-*.patch
 (cd app && flutter pub get && flutter analyze)
 ```
 
@@ -33,9 +35,10 @@ git am /path/to/patches/0005-*.patch
 - 客户端功能测试：drawer / workspace / ui_config / chat 相关用例按文件串行全过；golden 像素测试在 Windows 与 CI Linux 有渲染差异，未作为通过依据。
 - 0004 本批新增测试：`test/chat/question_card_draft_test.dart`（#2968：先写自填再点选项不清空且一并提交）、`test/chat/message_time_test.dart`（#3073：消息时间显示 14:30 / 14:31）、`test/state/open_new_chat_on_launch_test.dart`（#3212：开关打开时冷启动不恢复上次会话）全过；`test/chat/chat_screen_test.dart`、`test/chat/question_reply_test.dart` 回归通过。#3233 触感要真机才能感知，代码按 `Feel.prefs.haptics` 门禁，analyze 通过。
 - 0005 本批新增测试：`test/chat/composer_expand_test.dart`（#3006：展开编辑写回输入框）、`test/state/chat_text_scales_test.dart`（#3159：字号含 0.75 档）全过；`composer_geometry_test` / `composer_rebuild_test` / `composer_keyboard_test` / `chat_screen_test` 回归通过。composer 的 golden（如 `composer_voice_test` 里的 golden）随输入框 UI 变化，Windows 无法作准，到 Linux CI 重画。
+- 0006 本批新增测试：`test/terminal/terminal_page_test.dart`（#3246：长按选中后单击选中文字直接复制、复制条消失）、`test/state/drawer_delete_test.dart`（#3034：多版本会话给「仅删当前 / 删除全部版本」，删除全部按主机完整存量一次删净；含跨 workspace 版本与归档 sibling 两个回归用例）全过；`session_deletion_test` / `reply_versions_test` / `terminal_input_configuration_test` / `terminal_paste_owner_test` / `drawer_flows_test` 回归通过。golden 未作为依据。#3246 的真机手感（跨页拖动、二次调整的跟手性）需真机确认。
 - 已用同一份代码编出 arm64 `.test` 并存包自测（不随此仓库发布 APK）。
 
 ## 说明
 
 - 这些补丁不是官方发布，按 AGPL-3.0 提供；合并与取舍由维护者决定。补丁基于上游标签 `v1.8.1`。
-- 对应讨论见上游 issue：[#1532](https://github.com/ccch1mneyyy/dsh-Go/issues/1532)、[#87](https://github.com/ccch1mneyyy/dsh-Go/issues/87)、[#742](https://github.com/ccch1mneyyy/dsh-Go/issues/742)、[#1310](https://github.com/ccch1mneyyy/dsh-Go/issues/1310)、[#595](https://github.com/ccch1mneyyy/dsh-Go/issues/595)、[#2051](https://github.com/ccch1mneyyy/dsh-Go/issues/2051)、[#1570](https://github.com/ccch1mneyyy/dsh-Go/issues/1570)、[#2315](https://github.com/ccch1mneyyy/dsh-Go/issues/2315)、[#2968](https://github.com/ccch1mneyyy/dsh-Go/issues/2968)、[#3073](https://github.com/ccch1mneyyy/dsh-Go/issues/3073)、[#3212](https://github.com/ccch1mneyyy/dsh-Go/issues/3212)、[#3233](https://github.com/ccch1mneyyy/dsh-Go/issues/3233)、[#3006](https://github.com/ccch1mneyyy/dsh-Go/issues/3006)、[#3159](https://github.com/ccch1mneyyy/dsh-Go/issues/3159)。
+- 对应讨论见上游 issue：[#1532](https://github.com/ccch1mneyyy/dsh-Go/issues/1532)、[#87](https://github.com/ccch1mneyyy/dsh-Go/issues/87)、[#742](https://github.com/ccch1mneyyy/dsh-Go/issues/742)、[#1310](https://github.com/ccch1mneyyy/dsh-Go/issues/1310)、[#595](https://github.com/ccch1mneyyy/dsh-Go/issues/595)、[#2051](https://github.com/ccch1mneyyy/dsh-Go/issues/2051)、[#1570](https://github.com/ccch1mneyyy/dsh-Go/issues/1570)、[#2315](https://github.com/ccch1mneyyy/dsh-Go/issues/2315)、[#2968](https://github.com/ccch1mneyyy/dsh-Go/issues/2968)、[#3073](https://github.com/ccch1mneyyy/dsh-Go/issues/3073)、[#3212](https://github.com/ccch1mneyyy/dsh-Go/issues/3212)、[#3233](https://github.com/ccch1mneyyy/dsh-Go/issues/3233)、[#3006](https://github.com/ccch1mneyyy/dsh-Go/issues/3006)、[#3159](https://github.com/ccch1mneyyy/dsh-Go/issues/3159)、[#3246](https://github.com/ccch1mneyyy/dsh-Go/issues/3246)、[#3034](https://github.com/ccch1mneyyy/dsh-Go/issues/3034)。

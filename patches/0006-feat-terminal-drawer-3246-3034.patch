@@ -1,0 +1,586 @@
+From 660fae5204f60336922bc1a302473f351b64a600 Mon Sep 17 00:00:00 2001
+From: miao <18757758186@163.com>
+Date: Fri, 11 Dec 2026 00:11:46 +0800
+Subject: [PATCH] =?UTF-8?q?feat(terminal,drawer):=20=E7=BB=88=E7=AB=AF?=
+ =?UTF-8?q?=E9=80=89=E5=8C=BA=E5=8D=95=E5=87=BB=E5=A4=8D=E5=88=B6=E4=B8=8E?=
+ =?UTF-8?q?=E4=BA=8C=E6=AC=A1=E8=B0=83=E6=95=B4=20+=20=E5=88=A0=E9=99=A4?=
+ =?UTF-8?q?=E4=BC=9A=E8=AF=9D=E5=85=A8=E9=83=A8=E7=89=88=E6=9C=AC=20(#3246?=
+ =?UTF-8?q?,=20#3034)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+#3246 终端选区复制：touch 落在选区上时，单击默认复制、拖动按近端边缘二次调整，
+     空白处仍是普通点击（唤出键盘、不误复制旧选区）；宽字形复制保持原有边界修正。
+#3034 删除全部版本：删除确认在多版本会话上给出「仅删当前 / 删除全部版本」，
+     抽屉列表按主机存量标注「N 个版本」，选删除全部后一次删净该组所有版本。
+---
+ app/lib/l10n/app_en.arb                       |   3 +
+ app/lib/l10n/app_zh.arb                       |  10 ++
+ app/lib/l10n/gen/app_localizations.dart       |  18 +++
+ app/lib/l10n/gen/app_localizations_en.dart    |  11 ++
+ app/lib/l10n/gen/app_localizations_zh.dart    |  11 ++
+ app/lib/l10n/parts/session_deletion_en.arb    |   4 +
+ app/lib/l10n/parts/session_deletion_zh.arb    |   4 +
+ app/lib/ui/shell/drawer/drawer_list.dart      |   4 +-
+ app/lib/ui/shell/drawer/session_deletion.dart |  41 ++++--
+ app/lib/ui/terminal/terminal_screen.dart      |  66 ++++++++-
+ app/test/state/drawer_delete_test.dart        | 132 +++++++++++++++++-
+ app/test/terminal/terminal_page_test.dart     |  24 ++++
+ 12 files changed, 306 insertions(+), 22 deletions(-)
+
+diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
+index 8a16919..a3ba020 100644
+--- a/app/lib/l10n/app_en.arb
++++ b/app/lib/l10n/app_en.arb
+@@ -6392,6 +6392,9 @@
+   "backupRestore": "Restore to current workspace",
+   "backupDeleteConfirm": "Delete this local backup and its restore records? The chat on your host stays safe.",
+   "shellDeletePermanently": "Delete permanently",
++  "shellDeleteCurrentVersion": "Delete current only",
++  "shellDeleteAllVersions": "Delete all versions",
++  "shellDeleteVersionCount": "{count} versions",
+   "shellDeleteNoUndo": "Cannot be undone; this is not archive",
+   "shellDeleteChecking": "Checking whether this host supports permanent deletion…",
+   "shellDeleteUnsupported": "Permanent deletion isn’t supported on this host. Use Archive instead.",
+diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
+index e217b8b..2981586 100644
+--- a/app/lib/l10n/app_zh.arb
++++ b/app/lib/l10n/app_zh.arb
+@@ -12433,6 +12433,16 @@
+   "backupRestore": "恢复到当前工作区",
+   "backupDeleteConfirm": "删掉手机上这条备份及恢复记录？主机上的原对话不会受影响。",
+   "shellDeletePermanently": "永久删除",
++  "shellDeleteCurrentVersion": "仅删当前",
++  "shellDeleteAllVersions": "删除全部版本",
++  "shellDeleteVersionCount": "{count} 个版本",
++  "@shellDeleteVersionCount": {
++    "placeholders": {
++      "count": {
++        "type": "int"
++      }
++    }
++  },
+   "shellDeleteNoUndo": "无法撤销，与归档不同",
+   "shellDeleteChecking": "正在检查此主机是否支持永久删除…",
+   "shellDeleteUnsupported": "这台主机不支持永久删除，可以先用归档。",
+diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
+index 9b30727..678ca22 100644
+--- a/app/lib/l10n/gen/app_localizations.dart
++++ b/app/lib/l10n/gen/app_localizations.dart
+@@ -38466,6 +38466,24 @@ abstract class L10n {
+   /// **'永久删除'**
+   String get shellDeletePermanently;
+ 
++  /// No description provided for @shellDeleteCurrentVersion.
++  ///
++  /// In zh, this message translates to:
++  /// **'仅删当前'**
++  String get shellDeleteCurrentVersion;
++
++  /// No description provided for @shellDeleteAllVersions.
++  ///
++  /// In zh, this message translates to:
++  /// **'删除全部版本'**
++  String get shellDeleteAllVersions;
++
++  /// No description provided for @shellDeleteVersionCount.
++  ///
++  /// In zh, this message translates to:
++  /// **'{count} 个版本'**
++  String shellDeleteVersionCount(int count);
++
+   /// No description provided for @shellDeleteNoUndo.
+   ///
+   /// In zh, this message translates to:
+diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
+index 69299f7..77ea721 100644
+--- a/app/lib/l10n/gen/app_localizations_en.dart
++++ b/app/lib/l10n/gen/app_localizations_en.dart
+@@ -21986,6 +21986,17 @@ class L10nEn extends L10n {
+   @override
+   String get shellDeletePermanently => 'Delete permanently';
+ 
++  @override
++  String get shellDeleteCurrentVersion => 'Delete current only';
++
++  @override
++  String get shellDeleteAllVersions => 'Delete all versions';
++
++  @override
++  String shellDeleteVersionCount(int count) {
++    return '$count versions';
++  }
++
+   @override
+   String get shellDeleteNoUndo => 'Cannot be undone; this is not archive';
+ 
+diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
+index 4c77d88..9047513 100644
+--- a/app/lib/l10n/gen/app_localizations_zh.dart
++++ b/app/lib/l10n/gen/app_localizations_zh.dart
+@@ -20903,6 +20903,17 @@ class L10nZh extends L10n {
+   @override
+   String get shellDeletePermanently => '永久删除';
+ 
++  @override
++  String get shellDeleteCurrentVersion => '仅删当前';
++
++  @override
++  String get shellDeleteAllVersions => '删除全部版本';
++
++  @override
++  String shellDeleteVersionCount(int count) {
++    return '$count 个版本';
++  }
++
+   @override
+   String get shellDeleteNoUndo => '无法撤销，与归档不同';
+ 
+diff --git a/app/lib/l10n/parts/session_deletion_en.arb b/app/lib/l10n/parts/session_deletion_en.arb
+index 64f17cb..e52f6b9 100644
+--- a/app/lib/l10n/parts/session_deletion_en.arb
++++ b/app/lib/l10n/parts/session_deletion_en.arb
+@@ -1,5 +1,9 @@
+ {
+   "shellDeletePermanently": "Delete permanently",
++  "shellDeleteCurrentVersion": "Delete current only",
++  "shellDeleteAllVersions": "Delete all versions",
++  "shellDeleteVersionCount": "{count} versions",
++  "@shellDeleteVersionCount": {"placeholders": {"count": {"type": "int"}}},
+   "shellDeleteNoUndo": "Cannot be undone; this is not archive",
+   "shellDeleteChecking": "Checking whether this host supports permanent deletion…",
+   "shellDeleteUnsupported": "Permanent deletion isn’t supported on this host. Use Archive instead.",
+diff --git a/app/lib/l10n/parts/session_deletion_zh.arb b/app/lib/l10n/parts/session_deletion_zh.arb
+index cda4d8b..6803213 100644
+--- a/app/lib/l10n/parts/session_deletion_zh.arb
++++ b/app/lib/l10n/parts/session_deletion_zh.arb
+@@ -1,5 +1,9 @@
+ {
+   "shellDeletePermanently": "永久删除",
++  "shellDeleteCurrentVersion": "仅删当前",
++  "shellDeleteAllVersions": "删除全部版本",
++  "shellDeleteVersionCount": "{count} 个版本",
++  "@shellDeleteVersionCount": {"placeholders": {"count": {"type": "int"}}},
+   "shellDeleteNoUndo": "无法撤销，与归档不同",
+   "shellDeleteChecking": "正在检查此主机是否支持永久删除…",
+   "shellDeleteUnsupported": "这台主机不支持永久删除，可以先用归档。",
+diff --git a/app/lib/ui/shell/drawer/drawer_list.dart b/app/lib/ui/shell/drawer/drawer_list.dart
+index 3ce7959..ef723ba 100644
+--- a/app/lib/ui/shell/drawer/drawer_list.dart
++++ b/app/lib/ui/shell/drawer/drawer_list.dart
+@@ -62,6 +62,7 @@ class DrawerConversationList extends ConsumerWidget {
+     final filter = ref.watch(drawerFilterProvider);
+     final current = ref.watch(currentSessionProvider);
+     final versions = ref.watch(drawerReplyVersionsProvider);
++    final availableIds = {for (final row in ref.read(sessionsProvider.notifier).allSessions) row.sessionId};
+     String rowId(String id) => versions?.drawerGroupId(id) ?? id;
+     final currentGroup = current == null || readOnly ? null : rowId(current);
+     final pending = ref.watch(pendingInteractionsProvider);
+@@ -82,10 +83,11 @@ class DrawerConversationList extends ConsumerWidget {
+     Widget tile(SessionSummary s, {bool inFolder = false, bool pinned = false}) {
+       final id = s.sessionId;
+       final title = sessionTitle(s);
++      final versionCount = versions?.sessionIdsFor(id).where(availableIds.contains).length ?? 1;
+       return Consumer(
+         key: ValueKey('session-${rowId(id)}'),
+         builder: (context, ref, _) => SessionTile(
+-          title: title,
++          title: versionCount > 1 ? '$title · ${l10n.shellDeleteVersionCount(versionCount)}' : title,
+           running: s.running,
+           current: id == current || rowId(id) == currentGroup,
+           pending: readOnly ? null : pending[id],
+diff --git a/app/lib/ui/shell/drawer/session_deletion.dart b/app/lib/ui/shell/drawer/session_deletion.dart
+index 24a0515..621b317 100644
+--- a/app/lib/ui/shell/drawer/session_deletion.dart
++++ b/app/lib/ui/shell/drawer/session_deletion.dart
+@@ -124,8 +124,20 @@ Future<void> deleteSessionsFlow(
+     ids: ids,
+   );
+   if (reason != null) return;
+-  final titles = {for (final row in rows) row.sessionId: sessionTitle(row)};
+-  final confirmed = await showAppDialog<bool>(
++  // Titles and version membership are resolved against the host's full
++  // inventory, not the current workspace/status/list scope: a version sibling
++  // may live in another workspace or be archived, and deleting all must still
++  // cover it and keep the count shown in the list.
++  final inventory = ref.read(sessionsProvider.notifier).allSessions;
++  final titles = {for (final row in inventory) row.sessionId: sessionTitle(row)};
++  final versionState = ref.read(drawerReplyVersionsProvider);
++  final versionIds = ids.length == 1
++      ? (versionState?.sessionIdsFor(ids.single) ?? {ids.single})
++          .where((id) => inventory.any((row) => row.sessionId == id))
++          .toList()
++      : ids;
++  final deleteAllVersions = ids.length == 1 && versionIds.length > 1;
++  final confirmed = await showAppDialog<List<String>>(
+     context: context,
+     builder: (dialog) => Consumer(
+       builder: (context, ref, _) {
+@@ -144,6 +156,13 @@ Future<void> deleteSessionsFlow(
+           ids: ids,
+         );
+         final current = owner.isCurrent(ref);
++        final enabled = current && reason == null && scope?.readOnly == false;
++        Widget confirmAction(String key, String label, List<String> deleteIds) => FilledButton(
++          key: ValueKey(key),
++          style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
++          onPressed: enabled ? () => Navigator.pop(dialog, deleteIds) : null,
++          child: Text(label),
++        );
+         return AlertDialog(
+           key: const ValueKey('session-delete-confirmation'),
+           title: Text(
+@@ -159,21 +178,19 @@ Future<void> deleteSessionsFlow(
+             ),
+           ),
+           actions: [
+-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
+-            FilledButton(
+-              key: const ValueKey('session-delete-confirm'),
+-              style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+-              onPressed: current && reason == null && scope?.readOnly == false
+-                  ? () => Navigator.pop(dialog, owner.isCurrent(ref))
+-                  : null,
+-              child: Text(context.l10n.shellDeletePermanently),
+-            ),
++            TextButton(onPressed: () => Navigator.pop(dialog), child: Text(context.l10n.commonCancel)),
++            if (deleteAllVersions) ...[
++              confirmAction('session-delete-current-version', context.l10n.shellDeleteCurrentVersion, ids),
++              confirmAction('session-delete-all-versions', context.l10n.shellDeleteAllVersions, versionIds),
++            ] else
++              confirmAction('session-delete-confirm', context.l10n.shellDeletePermanently, ids),
+           ],
+         );
+       },
+     ),
+   );
+-  if (!context.mounted || confirmed != true || !owner.isCurrent(ref)) return;
++  if (!context.mounted || confirmed == null || !owner.isCurrent(ref)) return;
++  ids = confirmed;
+   // Do not reinterpret an old selection as a newly created selection with the
+   // same IDs while the confirmation was open.
+   if (selection != null && !identical(ref.read(drawerSelectionProvider), selection)) return;
+diff --git a/app/lib/ui/terminal/terminal_screen.dart b/app/lib/ui/terminal/terminal_screen.dart
+index 975c35c..fc221fd 100644
+--- a/app/lib/ui/terminal/terminal_screen.dart
++++ b/app/lib/ui/terminal/terminal_screen.dart
+@@ -111,6 +111,14 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
+   final _keyboard = GlobalKey<TerminalKeyboardState>();
+   final _pointers = <int, Offset>{};
+   ({Offset origin, Timer deadline})? _keyboardTap;
++  // A touch that starts on the current selection adjusts it (drag) or copies
++  // it (tap) instead of clearing it and summoning the keyboard. xterm only
++  // recognises long-press word selection on touch, so this owns the re-adjust
++  // and tap-to-copy gestures. [_selectionAnchor] is the far edge that stays
++  // put while the near edge follows the finger.
++  bool _touchAdjusting = false;
++  CellOffset? _selectionAnchor;
++  BufferRange? _touchCopy;
+   double? _pinchSpan;
+   double _pinchFont = TerminalFontSize.fallback;
+   final _composing = ValueNotifier<String?>(null);
+@@ -248,10 +256,39 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
+     if (touchscreen && _pointers.length == 1 && event.buttons == kPrimaryButton) {
+       _keyboardTap = (origin: event.position, deadline: Timer(kLongPressTimeout, _cancelKeyboardTap));
+     }
++    if (touchscreen && _pointers.length == 1) {
++      _touchCopy = null;
++      final existing = _selection.selection;
++      if (existing != null) {
++        final render = _view.currentState?.renderTerminal;
++        final local = render == null ? event.localPosition : render.globalToLocal(event.position);
++        if (render != null && render.hasSize) {
++          // Only a touch on the selected text adjusts it (drag) or copies it
++          // (tap). Anywhere else stays an ordinary tap: dismiss the selection
++          // and summon the keyboard, without copying the stale selection.
++          final touched = render.getCellOffset(local);
++          if (existing.contains(touched)) {
++            // Remember what this touch started on: a tap copies it, a drag
++            // adjusts it. Collapsing to the touch point below replaces
++            // `_selection.selection`, so the original range must be kept here.
++            _touchCopy = existing;
++            final range = existing.normalized;
++            final begin = render.getOffset(range.begin);
++            final end = render.getOffset(range.end);
++            final nearBegin = (local - begin).distance <= (local - end).distance;
++            _selectionAnchor = nearBegin ? range.end : range.begin;
++            _touchAdjusting = true;
++            render.selectCharacters(local, local);
++          }
++        }
++      }
++    }
+     if (_pointers.length == 2) {
+       _pinchSpan = _span();
+       _pinchFont = ref.read(terminalFontSizeProvider);
+       _selection.clearSelection();
++      _touchAdjusting = false;
++      _touchCopy = null;
+     }
+   }
+ 
+@@ -260,6 +297,17 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
+     if (_keyboardTap case final tap? when (event.position - tap.origin).distance > kTouchSlop) {
+       _cancelKeyboardTap();
+     }
++    if (_touchAdjusting) {
++      final render = _view.currentState?.renderTerminal;
++      if (render != null && render.hasSize) {
++        final anchor = _selectionAnchor;
++        if (anchor != null) {
++          final local = render.globalToLocal(event.position);
++          final moving = render.getCellOffset(local);
++          render.selectCharacters(render.getOffset(anchor), render.getOffset(moving));
++        }
++      }
++    }
+     _pointers[event.pointer] = event.position;
+     final start = _pinchSpan;
+     if (start == null || start < 16 || _pointers.length < 2) return;
+@@ -271,6 +319,16 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
+     final tap = _keyboardTap;
+     _cancelKeyboardTap();
+     if (_pointers.length < 2) _pinchSpan = null;
++    if (_touchAdjusting) {
++      _touchAdjusting = false;
++      _selectionAnchor = null;
++      final copy = _touchCopy;
++      _touchCopy = null;
++      if (event is PointerUpEvent && tap != null && (event.position - tap.origin).distance <= kTouchSlop) {
++        if (copy != null && copy.isCollapsed == false) unawaited(_copy(range: copy));
++      }
++      return;
++    }
+     if (event is PointerUpEvent && tap != null && (event.position - tap.origin).distance <= kTouchSlop) {
+       showKeyboard();
+     }
+@@ -278,12 +336,12 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
+ 
+   // ── Selection ──
+ 
+-  Future<void> _copy() async {
+-    final range = _selection.selection;
+-    if (range == null) return;
++  Future<void> _copy({BufferRange? range}) async {
++    final selected = range ?? _selection.selection;
++    if (selected == null) return;
+     // xterm's word selector can stop at the second cell of a wide glyph
+     // (e.g. 中). getText omits a glyph when its cells are only partly selected.
+-    final normalized = range.normalized;
++    final normalized = selected.normalized;
+     final text = _terminal.buffer.getText(
+       normalized is BufferRangeLine && normalized.begin != normalized.end
+           ? BufferRangeLine(_wideBoundary(normalized.begin, start: true), _wideBoundary(normalized.end, start: false))
+diff --git a/app/test/state/drawer_delete_test.dart b/app/test/state/drawer_delete_test.dart
+index 7838fa7..e1193f1 100644
+--- a/app/test/state/drawer_delete_test.dart
++++ b/app/test/state/drawer_delete_test.dart
+@@ -6,6 +6,7 @@ import 'package:dsh_app/state/connection_state.dart';
+ import 'package:dsh_app/state/drawer_view_state.dart';
+ import 'package:dsh_app/state/hosts_state.dart';
+ import 'package:dsh_app/state/image_snapshots.dart';
++import 'package:dsh_app/state/reply_versions_state.dart';
+ import 'package:dsh_app/state/session_deletion_state.dart';
+ import 'package:dsh_app/state/sessions_state.dart';
+ import 'package:dsh_app/state/workspaces_state.dart';
+@@ -80,20 +81,21 @@ Future<({DrawerHost host, HostConnection connection, ProviderContainer container
+   WidgetTester tester, {
+   _DeletionBackend? backend,
+   bool showChat = false,
++  DrawerHost? host,
+ }) async {
+   SharedPreferences.setMockInitialValues({});
+-  final host = _host('A');
+-  final connection = workspaceHost(host);
++  final drawHost = host ?? _host('A');
++  final connection = workspaceHost(drawHost);
+   addTearDown(connection.client.close);
+   final fake = backend ?? _DeletionBackend();
+-  fake.hosts[connection.client] = host;
++  fake.hosts[connection.client] = drawHost;
+   usePhoneSurface(tester);
+   await tester.pumpWidget(
+     goldenApp(
+       brightness: Brightness.light,
+       home: HomeShell(chatBuilder: showChat ? null : (_) => const SizedBox.expand(), initiallyOpen: true),
+       overrides: [
+-        ...workspaceOverrides(host, current: 's1', prefs: const WorkspacePrefs(loaded: true)).skip(1),
++        ...workspaceOverrides(drawHost, current: 's1', prefs: const WorkspacePrefs(loaded: true)).skip(1),
+         switchConnectionProvider.overrideWith(() => SwitchConnection(connection)),
+         activeConnectionProvider.overrideWith((ref) => ref.watch(switchConnectionProvider)),
+         sessionDeletionBackendProvider.overrideWithValue(fake),
+@@ -103,7 +105,7 @@ Future<({DrawerHost host, HostConnection connection, ProviderContainer container
+   );
+   await _settle(tester);
+   final container = ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+-  return (host: host, connection: connection, container: container, backend: fake);
++  return (host: drawHost, connection: connection, container: container, backend: fake);
+ }
+ 
+ Finder _tile(String title) => find.widgetWithText(SessionTile, title);
+@@ -176,6 +178,126 @@ void main() {
+     expect(tester.takeException(), isNull);
+   });
+ 
++  testWidgets('a multi-version chat offers 仅删当前 / 删除全部版本 and deletes all at once', (tester) async {
++    final fixture = await _start(tester);
++    // s1 (newest) and s2 are two reply versions of the same conversation.
++    final versions = fixture.container.read(replyVersionsProvider.notifier);
++    await versions.recordFork(
++      HostRef.local,
++      parentSessionId: 's1',
++      parentPromptSeq: 10,
++      childSessionId: 's2',
++      childPromptSeq: 14,
++    );
++    await _settle(tester);
++
++    // The drawer collapses the group to one row labelled with its version count.
++    final grouped = _tile('A first · 2 个版本');
++    expect(grouped, findsOneWidget);
++    expect(_tile('A second'), findsNothing);
++
++    await tester.longPress(grouped);
++    await _settle(tester);
++    await tester.ensureVisible(_deleteAction);
++    await tester.tap(_deleteAction);
++    await _settle(tester);
++    expect(_confirmation, findsOneWidget);
++    expect(find.byKey(const ValueKey('session-delete-current-version')), findsOneWidget);
++    expect(find.byKey(const ValueKey('session-delete-all-versions')), findsOneWidget);
++    expect(_confirm, findsNothing);
++
++    // 删除全部版本 removes every known group member in one confirmation.
++    await tester.tap(find.byKey(const ValueKey('session-delete-all-versions')));
++    await _settle(tester);
++    expect(fixture.backend.calls.map((call) => call.id), containsAll(['s1', 's2']));
++    expect(_tile('A first · 2 个版本'), findsNothing);
++    expect(_tile('A running'), findsOneWidget);
++    expect(tester.takeException(), isNull);
++  });
++
++  testWidgets('a version sibling in another workspace still counts and deletes with the group', (tester) async {
++    final host = DrawerHost();
++    final now = DateTime(2026, 10, 28, 10);
++    host.seedSession('s1', 'A first', now);
++    host.seedSession('s2', 'A second', now.subtract(const Duration(seconds: 1)));
++    final workspaceA = host.seedWorkspace('/root/A', sessionIds: ['s1']);
++    host.seedWorkspace('/root/B', sessionIds: ['s2']);
++    final fixture = await _start(tester, host: host);
++
++    final versions = fixture.container.read(replyVersionsProvider.notifier);
++    await versions.recordFork(
++      HostRef.local,
++      parentSessionId: 's1',
++      parentPromptSeq: 10,
++      childSessionId: 's2',
++      childPromptSeq: 14,
++    );
++    // Only workspace A is on screen; the sibling lives in workspace B and must
++    // still be counted (full host inventory) and reachable by 删除全部版本.
++    await fixture.container.read(workspacePrefsProvider.notifier).select(workspaceA['workspaceId']! as String);
++    await _settle(tester);
++
++    final grouped = _tile('A first · 2 个版本');
++    expect(grouped, findsOneWidget);
++    expect(_tile('A second'), findsNothing);
++
++    await tester.longPress(grouped);
++    await _settle(tester);
++    await tester.ensureVisible(_deleteAction);
++    await tester.tap(_deleteAction);
++    await _settle(tester);
++    expect(_confirmation, findsOneWidget);
++    expect(find.byKey(const ValueKey('session-delete-current-version')), findsOneWidget);
++    expect(find.byKey(const ValueKey('session-delete-all-versions')), findsOneWidget);
++
++    await tester.tap(find.byKey(const ValueKey('session-delete-all-versions')));
++    await _settle(tester);
++    expect(fixture.backend.calls.map((call) => call.id), containsAll(['s1', 's2']));
++    expect(fixture.backend.calls, hasLength(2));
++    expect(tester.takeException(), isNull);
++  });
++
++  testWidgets('an archived version sibling still counts and is deleted with the whole group', (tester) async {
++    final host = DrawerHost();
++    final now = DateTime(2026, 10, 28, 10);
++    host.seedSession('s1', 'A first', now);
++    host.seedSession('s2', 'A second', now.subtract(const Duration(seconds: 1)));
++    host.seedWorkspace('/root/A', sessionIds: ['s1', 's2']);
++    // The archived sibling leaves the drawer scope but stays in session/list,
++    // so 删除全部版本 must still cover it.
++    host.archived = ['s2'];
++    final fixture = await _start(tester, host: host);
++
++    final versions = fixture.container.read(replyVersionsProvider.notifier);
++    await versions.recordFork(
++      HostRef.local,
++      parentSessionId: 's1',
++      parentPromptSeq: 10,
++      childSessionId: 's2',
++      childPromptSeq: 14,
++    );
++    await _settle(tester);
++
++    final grouped = _tile('A first · 2 个版本');
++    expect(grouped, findsOneWidget);
++    expect(_tile('A second'), findsNothing);
++
++    await tester.longPress(grouped);
++    await _settle(tester);
++    await tester.ensureVisible(_deleteAction);
++    await tester.tap(_deleteAction);
++    await _settle(tester);
++    expect(_confirmation, findsOneWidget);
++    expect(find.byKey(const ValueKey('session-delete-current-version')), findsOneWidget);
++    expect(find.byKey(const ValueKey('session-delete-all-versions')), findsOneWidget);
++
++    await tester.tap(find.byKey(const ValueKey('session-delete-all-versions')));
++    await _settle(tester);
++    expect(fixture.backend.calls.map((call) => call.id), containsAll(['s1', 's2']));
++    expect(fixture.backend.calls, hasLength(2));
++    expect(tester.takeException(), isNull);
++  });
++
+   testWidgets('deletion receipt leaves the real composer visible and tappable after closing the drawer', (
+     tester,
+   ) async {
+diff --git a/app/test/terminal/terminal_page_test.dart b/app/test/terminal/terminal_page_test.dart
+index 7911459..e39db40 100644
+--- a/app/test/terminal/terminal_page_test.dart
++++ b/app/test/terminal/terminal_page_test.dart
+@@ -317,6 +317,30 @@ void main() {
+     expect(backend.attachOf('a').written, contains('echo pasted'));
+   });
+ 
++  testWidgets('a tap on the selected text copies it without the copy bar', (tester) async {
++    String? clipboard;
++    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
++      if (call.method == 'Clipboard.setData') clipboard = (call.arguments as Map)['text'] as String;
++      return null;
++    });
++    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
++    final backend = FakeTerminalBackend(terminals: [infoJson('a')])..screens['a'] = 'hello world\r\n\$ ';
++    await pumpTerminalPage(tester, backend);
++
++    final view = tester.getRect(find.byType(TerminalView));
++    await tester.longPressAt(view.topLeft + const Offset(14, 8));
++    await settleTerminal(tester);
++    expect(find.text('复制'), findsOneWidget);
++
++    // The touch stays on the selected word, so a short tap copies the whole
++    // selection instead of dismissing it and summoning the keyboard.
++    await tester.tapAt(view.topLeft + const Offset(14, 8));
++    await settleTerminal(tester);
++    expect(clipboard, 'hello');
++    expect(find.text('复制'), findsNothing);
++    expect(tester.takeException(), isNull);
++  });
++
+   group('粘贴 on HarmonyOS', () {
+     Future<void> selectAndPaste(WidgetTester tester) async {
+       final view = tester.getRect(find.byType(TerminalView));
+-- 
+2.55.0.windows.5
+
