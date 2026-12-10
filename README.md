@@ -1,6 +1,6 @@
 # dsh-Go 客户端修复补丁（非官方）
 
-针对 `ccch1mneyyy/dsh-Go` 1.7.0（base `0899603`）的客户端侧修复，按仓库政策「不收外部 PR」以补丁形式提供。全部改动只涉及 Flutter/Dart 客户端与文案/测试，不改主机协议、runtime、Android 原生代码。
+针对 `ccch1mneyyy/dsh-Go` 1.8.1（base `v1.8.1`）的客户端侧修复，按仓库政策「不收外部 PR」以补丁形式提供。全部改动只涉及 Flutter/Dart 客户端与文案/测试，不改主机协议、runtime、Android 原生代码。
 
 ## 补丁（按顺序 `git am` 或 `git apply`）
 
@@ -17,7 +17,7 @@
 ```bash
 git clone https://github.com/ccch1mneyyy/dsh-Go.git
 cd dsh-Go
-git checkout 0899603
+git checkout v1.8.1
 git am /path/to/patches/0001-*.patch
 git am /path/to/patches/0002-*.patch
 git am /path/to/patches/0003-*.patch
@@ -37,5 +37,5 @@ git am /path/to/patches/0005-*.patch
 
 ## 说明
 
-- 这些补丁不是官方发布，按 AGPL-3.0 提供；合并与取舍由维护者决定。补丁基于 1.7.0（`0899603`）；上游已有 1.8.1，未在本仓库 rebase。
+- 这些补丁不是官方发布，按 AGPL-3.0 提供；合并与取舍由维护者决定。补丁基于上游标签 `v1.8.1`。
 - 对应讨论见上游 issue：[#1532](https://github.com/ccch1mneyyy/dsh-Go/issues/1532)、[#87](https://github.com/ccch1mneyyy/dsh-Go/issues/87)、[#742](https://github.com/ccch1mneyyy/dsh-Go/issues/742)、[#1310](https://github.com/ccch1mneyyy/dsh-Go/issues/1310)、[#595](https://github.com/ccch1mneyyy/dsh-Go/issues/595)、[#2051](https://github.com/ccch1mneyyy/dsh-Go/issues/2051)、[#1570](https://github.com/ccch1mneyyy/dsh-Go/issues/1570)、[#2315](https://github.com/ccch1mneyyy/dsh-Go/issues/2315)、[#2968](https://github.com/ccch1mneyyy/dsh-Go/issues/2968)、[#3073](https://github.com/ccch1mneyyy/dsh-Go/issues/3073)、[#3212](https://github.com/ccch1mneyyy/dsh-Go/issues/3212)、[#3233](https://github.com/ccch1mneyyy/dsh-Go/issues/3233)、[#3006](https://github.com/ccch1mneyyy/dsh-Go/issues/3006)、[#3159](https://github.com/ccch1mneyyy/dsh-Go/issues/3159)。

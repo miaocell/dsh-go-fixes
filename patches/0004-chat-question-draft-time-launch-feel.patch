@@ -1,7 +1,7 @@
-From 8c244569793227ba1213cc7c1cd4ebd4fc1663bd Mon Sep 17 00:00:00 2001
+From 36c3c03ead7f0230201c25095b4e60ce01836577 Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Wed, 9 Dec 2026 12:29:57 +0800
-Subject: [PATCH] =?UTF-8?q?fix(chat):=20=E6=8F=90=E9=97=AE=E5=8D=A1?=
+Subject: [PATCH 4/5] =?UTF-8?q?fix(chat):=20=E6=8F=90=E9=97=AE=E5=8D=A1?=
  =?UTF-8?q?=E4=BF=9D=E7=95=99=E8=87=AA=E5=A1=AB=E3=80=81=E6=B6=88=E6=81=AF?=
  =?UTF-8?q?=E6=98=BE=E7=A4=BA=E6=97=B6=E9=97=B4=E3=80=81=E5=90=AF=E5=8A=A8?=
  =?UTF-8?q?=E8=BF=9B=E6=96=B0=E5=AF=B9=E8=AF=9D=E3=80=81=E9=B2=B8=E9=B1=BC?=
@@ -36,10 +36,10 @@ Content-Transfer-Encoding: 8bit
  create mode 100644 app/test/state/open_new_chat_on_launch_test.dart
 
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index 626c2b8..1fd2b83 100644
+index 1f11c13..05abd27 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
-@@ -3517,6 +3517,8 @@
+@@ -3549,6 +3549,8 @@
    "hubPermissionPhoneConfirm": "Phone control confirmation",
    "hubHardwareEnterSends": "Send with hardware Enter",
    "hubHardwareEnterSendsHint": "When on, Shift+Enter inserts a new line. The on-screen keyboard keeps newlines; Ctrl/⌘+Enter always sends.",
@@ -49,10 +49,10 @@ index 626c2b8..1fd2b83 100644
    "hubQuickPanelSwipe": "Open with a left swipe",
    "hubQuickPanelSwipeHint": "Swipe right to left over the chat. Code blocks, tables and other content that scrolls sideways aren’t affected.",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index 2a19997..16fbe09 100644
+index 22d7ea4..cef5ad7 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
-@@ -6814,6 +6814,8 @@
+@@ -6846,6 +6846,8 @@
    "hubPermissionPhoneConfirm": "手机操控确认",
    "hubHardwareEnterSends": "外接键盘按 Enter 发送",
    "hubHardwareEnterSendsHint": "开启后，Shift+Enter 换行。屏幕键盘仍换行；Ctrl/⌘+Enter 始终可发送。",
@@ -62,10 +62,10 @@ index 2a19997..16fbe09 100644
    "hubQuickPanelSwipe": "左滑打开",
    "hubQuickPanelSwipeHint": "在对话里从右向左滑。代码块、表格这些能横向滚动的内容不受影响。",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index 5457fdc..32e987c 100644
+index 9a62e7b..af79e9c 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
-@@ -21216,6 +21216,18 @@ abstract class L10n {
+@@ -21408,6 +21408,18 @@ abstract class L10n {
    /// **'开启后，Shift+Enter 换行。屏幕键盘仍换行；Ctrl/⌘+Enter 始终可发送。'**
    String get hubHardwareEnterSendsHint;
  
@@ -85,10 +85,10 @@ index 5457fdc..32e987c 100644
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 09cc1f4..91a401f 100644
+index f4a9b84..4a40ffc 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
-@@ -12073,6 +12073,13 @@ class L10nEn extends L10n {
+@@ -12176,6 +12176,13 @@ class L10nEn extends L10n {
    String get hubHardwareEnterSendsHint =>
        'When on, Shift+Enter inserts a new line. The on-screen keyboard keeps newlines; Ctrl/⌘+Enter always sends.';
  
@@ -103,10 +103,10 @@ index 09cc1f4..91a401f 100644
    String get hubQuickPanel => 'Swipe-left shortcuts';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 26f0574..29418fd 100644
+index 1683d49..d465846 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
-@@ -11431,6 +11431,12 @@ class L10nZh extends L10n {
+@@ -11529,6 +11529,12 @@ class L10nZh extends L10n {
    @override
    String get hubHardwareEnterSendsHint => '开启后，Shift+Enter 换行。屏幕键盘仍换行；Ctrl/⌘+Enter 始终可发送。';
  
@@ -313,10 +313,10 @@ index 9abb0ac..0f49bfc 100644
          ),
          ValueListenableBuilder(
 diff --git a/app/lib/ui/whale_island/whale_island_stage_sheet.dart b/app/lib/ui/whale_island/whale_island_stage_sheet.dart
-index 1ee74d5..a84da7d 100644
+index 9188a3e..231ef58 100644
 --- a/app/lib/ui/whale_island/whale_island_stage_sheet.dart
 +++ b/app/lib/ui/whale_island/whale_island_stage_sheet.dart
-@@ -385,21 +385,21 @@ class _WhaleIslandStageSheetState extends ConsumerState<WhaleIslandStageSheet> w
+@@ -418,21 +418,21 @@ class _WhaleIslandStageSheetState extends ConsumerState<WhaleIslandStageSheet> w
      switch (name) {
        case 'whale_pet':
          if (combo >= 3) {
@@ -344,7 +344,7 @@ index 1ee74d5..a84da7d 100644
          Feel.tick();
        case 'star_unlocked':
          unawaited(_playUnlockHaptics());
-@@ -408,6 +408,12 @@ class _WhaleIslandStageSheetState extends ConsumerState<WhaleIslandStageSheet> w
+@@ -441,6 +441,12 @@ class _WhaleIslandStageSheetState extends ConsumerState<WhaleIslandStageSheet> w
      }
    }
  
@@ -357,7 +357,7 @@ index 1ee74d5..a84da7d 100644
    Future<void> _playUnlockHaptics() async {
      // Deduplicate when `playStarUnlockFx()` and the engine's `star_unlocked` bridge
      // echo arrive together during the same unlock ceremony.
-@@ -416,11 +422,11 @@ class _WhaleIslandStageSheetState extends ConsumerState<WhaleIslandStageSheet> w
+@@ -449,11 +455,11 @@ class _WhaleIslandStageSheetState extends ConsumerState<WhaleIslandStageSheet> w
        return;
      }
      _lastUnlockHapticAt = now;

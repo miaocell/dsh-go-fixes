@@ -1,7 +1,7 @@
-From ea364e02ad9fcf472675a2776e5097c88fe0c802 Mon Sep 17 00:00:00 2001
+From 4802dc350bf108715cce84a967dbd453739166c7 Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Thu, 10 Dec 2026 12:48:53 +0800
-Subject: [PATCH] =?UTF-8?q?feat(chat):=20=E8=BE=93=E5=85=A5=E6=A1=86?=
+Subject: [PATCH 5/5] =?UTF-8?q?feat(chat):=20=E8=BE=93=E5=85=A5=E6=A1=86?=
  =?UTF-8?q?=E5=8F=AF=E5=B1=95=E5=BC=80=E6=95=B4=E5=B1=8F=E7=BC=96=E8=BE=91?=
  =?UTF-8?q?=E3=80=81=E5=AF=B9=E8=AF=9D=E5=AD=97=E5=8F=B7=E5=A2=9E=E5=8A=A0?=
  =?UTF-8?q?=E6=9B=B4=E5=B0=8F=E6=A1=A3?=
@@ -30,7 +30,7 @@ Content-Transfer-Encoding: 8bit
  create mode 100644 app/test/state/chat_text_scales_test.dart
 
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index 1fd2b83..22db617 100644
+index 05abd27..8a16919 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
 @@ -1422,6 +1422,7 @@
@@ -41,7 +41,7 @@ index 1fd2b83..22db617 100644
    "chatSelectText": "Select text",
    "chatRegenerate": "Regenerate",
    "chatPreviousReplyVersion": "Previous reply version",
-@@ -6848,6 +6849,7 @@
+@@ -7003,6 +7004,7 @@
    "stateOpenPage": "Open web page",
    "stateWebSearch": "Web search",
    "stateAlertQuestion": "A question for you",
@@ -50,7 +50,7 @@ index 1fd2b83..22db617 100644
    "stateSizeStandard": "Standard",
    "stateSizeLarge": "Large",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index 16fbe09..43a653b 100644
+index cef5ad7..e217b8b 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
 @@ -2870,6 +2870,7 @@
@@ -61,7 +61,7 @@ index 16fbe09..43a653b 100644
    "chatSelectText": "选择文字",
    "chatRegenerate": "重新回答",
    "chatPreviousReplyVersion": "上一版回答",
-@@ -13368,6 +13369,7 @@
+@@ -13677,6 +13678,7 @@
    "stateOpenPage": "打开网页",
    "stateWebSearch": "联网搜索",
    "stateAlertQuestion": "问你一个问题",
@@ -70,7 +70,7 @@ index 16fbe09..43a653b 100644
    "stateSizeStandard": "标准",
    "stateSizeLarge": "大",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index 32e987c..189e687 100644
+index af79e9c..9b30727 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
 @@ -8624,6 +8624,12 @@ abstract class L10n {
@@ -86,7 +86,7 @@ index 32e987c..189e687 100644
    /// No description provided for @chatSelectText.
    ///
    /// In zh, this message translates to:
-@@ -41202,6 +41208,12 @@ abstract class L10n {
+@@ -42132,6 +42138,12 @@ abstract class L10n {
    /// **'问你一个问题'**
    String get stateAlertQuestion;
  
@@ -100,7 +100,7 @@ index 32e987c..189e687 100644
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 91a401f..81feaa7 100644
+index 4a40ffc..69299f7 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
 @@ -4944,6 +4944,9 @@ class L10nEn extends L10n {
@@ -113,7 +113,7 @@ index 91a401f..81feaa7 100644
    @override
    String get chatSelectText => 'Select text';
  
-@@ -23627,6 +23630,9 @@ class L10nEn extends L10n {
+@@ -24152,6 +24155,9 @@ class L10nEn extends L10n {
    @override
    String get stateAlertQuestion => 'A question for you';
  
@@ -124,7 +124,7 @@ index 91a401f..81feaa7 100644
    String get stateSizeSmall => 'Small';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 29418fd..36c082e 100644
+index d465846..4c77d88 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
 @@ -4657,6 +4657,9 @@ class L10nZh extends L10n {
@@ -137,7 +137,7 @@ index 29418fd..36c082e 100644
    @override
    String get chatSelectText => '选择文字';
  
-@@ -22400,6 +22403,9 @@ class L10nZh extends L10n {
+@@ -22914,6 +22917,9 @@ class L10nZh extends L10n {
    @override
    String get stateAlertQuestion => '问你一个问题';
  
