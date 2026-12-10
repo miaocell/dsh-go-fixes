@@ -16,6 +16,7 @@
 | `patches/0008-feat-chat-3011.patch` | [#3011](https://github.com/ccch1mneyyy/dsh-Go/issues/3011) | 输入框有草稿时右下角常驻「麦克风 + 发送」双键，点麦克风听写的结果插入当前光标处（不覆盖已有草稿、不自动发送、结束后可继续编辑）；草稿为空时保持「发送键变麦克风」原行为。 |
 | `patches/0009-feat-launch-3168.patch` | [#3168](https://github.com/ccch1mneyyy/dsh-Go/issues/3168) | 设置→主题→启动画面新增「关闭启动动画」开关（默认开，持久化）；关闭后冷启动不播约 4 s 动画，首帧交接完成后淡出、界面可用即收，必要初始化照旧。默认与自定义启动画面行为不变。 |
 | `patches/0010-feat-files-Agent-3160.patch` | [#3160](https://github.com/ccch1mneyyy/dsh-Go/issues/3160) | 文件浏览页（工作区）底部常驻一条输入条：直接给 Agent 发追加消息、不退出文件浏览；复用会话草稿与 `chatProvider.send` 链路，切换文件夹、发送失败时草稿不丢（草稿按会话持久化）。 |
+| `patches/0011-feat-files-multi-root-2969.patch` | [#2969](https://github.com/ccch1mneyyy/dsh-Go/issues/2969) | 文件页第一段（全文件管理基础）：页栏「选择位置」可在 工作区 / DSH 主目录（运行时 `/root`）/ 手机存储（`/sdcard`）三类根之间切换浏览；每个根标注 可写/只读/未开启。工作区仍是主机 `workspaceFiles` 只读预览、不出现写操作；DSH 主目录与手机存储由 `dart:io` 直接列目录，可写根支持新建文件夹与新建空文件，创建后列表即时可见。 |
 
 ## 应用
 
@@ -33,6 +34,7 @@ git am /path/to/patches/0007-*.patch
 git am /path/to/patches/0008-*.patch
 git am /path/to/patches/0009-*.patch
 git am /path/to/patches/0010-*.patch
+git am /path/to/patches/0011-*.patch
 (cd app && flutter pub get && flutter analyze)
 ```
 
@@ -50,9 +52,10 @@ git am /path/to/patches/0010-*.patch
 - 0008 本批新增测试：`test/chat/composer_voice_test.dart`（#3011：有草稿时麦克风与发送双键常驻，点麦克风听写插入当前光标处、不覆盖、不自动发送、结束后可继续编辑；空草稿仍发送键变麦克风）全过；`composer_geometry_test` / `composer_rebuild_test` / `composer_keyboard_test` / `compact_composer_test` / `voice_*` 回归通过。composer_voice 的两个 golden 在 Windows 像素差异（0.25%/0.46%）未作依据，到 Linux CI 重画。#3011 双键布局与录音中的状态需真机确认。
 - 0009 本批新增测试：`test/settings/launch_animation_setting_test.dart`（#3168：设置开关默认开、关闭/重开均持久化）、`test/launch/launch_animation_off_test.dart`（关闭后首帧交接即淡出、鲸鱼时间线停在 0 不播放、Android 12+ 仍先交接系统 splash、`begin` 在首帧前读到设置）全过；`launch_overlay_test` / `launch_root_test` 回归通过。launch_section / appearance 的 golden 与 launch_screen_section 的 choosing 用例在 Windows 上本来就有像素/文件差异，未作为依据（choosing 失败已在未打补丁基线上复现）。多机型真机冷启（动画关闭后直接进入、无黑屏卡死）需用户真机确认。
 - 0010 本批新增测试：`test/files/workspace_followup_test.dart`（#3160：文件页底部输入条发消息不退出浏览、发送失败草稿留在输入条、切换文件夹草稿不丢、会话已有草稿进入文件页时带出）全过；`files_page_test` / `files_geometry_test` / `workspace_api_test` / `file_preview_test` 回归通过（files_page 的两个 golden 因页面底部新增输入条需要重画，Windows 像素不作依据，到 Linux CI 重画）。真机手感（输入条与键盘高度、快速切文件夹时草稿保留）需用户真机确认。
+- 0011 本批新增测试：`test/state/local_file_state_test.dart`（#2969：本地目录列目录排序、新建文件夹、新建空文件、重名拒绝、缺失目录报错）与 `test/files/local_files_page_test.dart`（#2969：三根切换与可写/只读标注、DSH 主目录与手机存储各自列目录、可写根新建文件夹/文件后可见、空名提示）全过；`files_page_test` / `files_geometry_test` / `workspace_api_test` / `workspace_followup_test` / `file_preview_test` 回归通过。`workspace_live_test` 需 `DSH_LIVE_URL`/`DSH_LIVE_CWD`，本机未设而跳过。只读/可写边界、真机 `/sdcard` 授权与运行时的真实目录需真机确认。
 - 已用同一份代码编出 arm64 `.test` 并存包自测（不随此仓库发布 APK）。
 
 ## 说明
 
 - 这些补丁不是官方发布，按 AGPL-3.0 提供；合并与取舍由维护者决定。补丁基于上游标签 `v1.8.1`。
-- 对应讨论见上游 issue：[#1532](https://github.com/ccch1mneyyy/dsh-Go/issues/1532)、[#87](https://github.com/ccch1mneyyy/dsh-Go/issues/87)、[#742](https://github.com/ccch1mneyyy/dsh-Go/issues/742)、[#1310](https://github.com/ccch1mneyyy/dsh-Go/issues/1310)、[#595](https://github.com/ccch1mneyyy/dsh-Go/issues/595)、[#2051](https://github.com/ccch1mneyyy/dsh-Go/issues/2051)、[#1570](https://github.com/ccch1mneyyy/dsh-Go/issues/1570)、[#2315](https://github.com/ccch1mneyyy/dsh-Go/issues/2315)、[#2968](https://github.com/ccch1mneyyy/dsh-Go/issues/2968)、[#3073](https://github.com/ccch1mneyyy/dsh-Go/issues/3073)、[#3212](https://github.com/ccch1mneyyy/dsh-Go/issues/3212)、[#3233](https://github.com/ccch1mneyyy/dsh-Go/issues/3233)、[#3006](https://github.com/ccch1mneyyy/dsh-Go/issues/3006)、[#3159](https://github.com/ccch1mneyyy/dsh-Go/issues/3159)、[#3246](https://github.com/ccch1mneyyy/dsh-Go/issues/3246)、[#3034](https://github.com/ccch1mneyyy/dsh-Go/issues/3034)、[#3152](https://github.com/ccch1mneyyy/dsh-Go/issues/3152)、[#1642](https://github.com/ccch1mneyyy/dsh-Go/issues/1642)、[#3011](https://github.com/ccch1mneyyy/dsh-Go/issues/3011)、[#3168](https://github.com/ccch1mneyyy/dsh-Go/issues/3168)、[#3160](https://github.com/ccch1mneyyy/dsh-Go/issues/3160)。
+- 对应讨论见上游 issue：[#1532](https://github.com/ccch1mneyyy/dsh-Go/issues/1532)、[#87](https://github.com/ccch1mneyyy/dsh-Go/issues/87)、[#742](https://github.com/ccch1mneyyy/dsh-Go/issues/742)、[#1310](https://github.com/ccch1mneyyy/dsh-Go/issues/1310)、[#595](https://github.com/ccch1mneyyy/dsh-Go/issues/595)、[#2051](https://github.com/ccch1mneyyy/dsh-Go/issues/2051)、[#1570](https://github.com/ccch1mneyyy/dsh-Go/issues/1570)、[#2315](https://github.com/ccch1mneyyy/dsh-Go/issues/2315)、[#2968](https://github.com/ccch1mneyyy/dsh-Go/issues/2968)、[#3073](https://github.com/ccch1mneyyy/dsh-Go/issues/3073)、[#3212](https://github.com/ccch1mneyyy/dsh-Go/issues/3212)、[#3233](https://github.com/ccch1mneyyy/dsh-Go/issues/3233)、[#3006](https://github.com/ccch1mneyyy/dsh-Go/issues/3006)、[#3159](https://github.com/ccch1mneyyy/dsh-Go/issues/3159)、[#3246](https://github.com/ccch1mneyyy/dsh-Go/issues/3246)、[#3034](https://github.com/ccch1mneyyy/dsh-Go/issues/3034)、[#3152](https://github.com/ccch1mneyyy/dsh-Go/issues/3152)、[#1642](https://github.com/ccch1mneyyy/dsh-Go/issues/1642)、[#3011](https://github.com/ccch1mneyyy/dsh-Go/issues/3011)、[#3168](https://github.com/ccch1mneyyy/dsh-Go/issues/3168)、[#3160](https://github.com/ccch1mneyyy/dsh-Go/issues/3160)、[#2969](https://github.com/ccch1mneyyy/dsh-Go/issues/2969)。

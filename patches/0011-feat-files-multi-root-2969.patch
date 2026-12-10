@@ -1,0 +1,1464 @@
+From 0405674e2278589c14767eeb32664e58853178bb Mon Sep 17 00:00:00 2001
+From: miao <18757758186@163.com>
+Date: Fri, 11 Dec 2026 03:58:12 +0800
+Subject: [PATCH] =?UTF-8?q?feat(files):=20=E6=96=87=E4=BB=B6=E9=A1=B5?=
+ =?UTF-8?q?=E5=A4=9A=E6=A0=B9=E6=B5=8F=E8=A7=88=E4=B8=8E=E6=96=B0=E5=BB=BA?=
+ =?UTF-8?q?=E6=96=87=E4=BB=B6=E5=A4=B9/=E6=96=87=E4=BB=B6=20(#2969)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+文件页顶部加「选择位置」：工作区（只读预览）保持主机 workspaceFiles 浏览，新增 DSH 主目录（运行时 /root）与手机存储（/sdcard）两个本机根，用 dart:io 列目录、标注可写/只读；可写根支持新建文件夹与新建空文件，只读根不出现写操作。补 state 与 widget 测试，l10n 中英同步。
+---
+ app/lib/l10n/app_en.arb                    |  17 +
+ app/lib/l10n/app_zh.arb                    |  17 +
+ app/lib/l10n/gen/app_localizations.dart    | 102 ++++++
+ app/lib/l10n/gen/app_localizations_en.dart |  51 +++
+ app/lib/l10n/gen/app_localizations_zh.dart |  51 +++
+ app/lib/l10n/parts/bots_en.arb             |  17 +
+ app/lib/l10n/parts/bots_zh.arb             |  17 +
+ app/lib/state/local_file_state.dart        | 264 +++++++++++++++
+ app/lib/ui/files/files_page.dart           | 151 +++++++--
+ app/lib/ui/files/local_root_browser.dart   | 361 +++++++++++++++++++++
+ app/test/files/local_files_page_test.dart  | 141 ++++++++
+ app/test/state/local_file_state_test.dart  |  96 ++++++
+ 12 files changed, 1261 insertions(+), 24 deletions(-)
+ create mode 100644 app/lib/state/local_file_state.dart
+ create mode 100644 app/lib/ui/files/local_root_browser.dart
+ create mode 100644 app/test/files/local_files_page_test.dart
+ create mode 100644 app/test/state/local_file_state_test.dart
+
+diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
+index dc2954f..3ae5220 100644
+--- a/app/lib/l10n/app_en.arb
++++ b/app/lib/l10n/app_en.arb
+@@ -915,6 +915,23 @@
+   "botsSearchFailed": "Couldn’t search",
+   "botsNoResults": "No results",
+   "botsCopyPath": "Copy path",
++  "botsFilesRootDshHome": "DSH home",
++  "botsFilesRootSdcard": "Phone storage",
++  "botsFilesChooseRoot": "Choose location",
++  "botsFilesWritable": "Writable",
++  "botsFilesReadOnly": "Read-only",
++  "botsFilesUnavailable": "Off",
++  "botsFilesReadOnlyHint": "This location is read-only — you can’t create files or folders here",
++  "botsFilesNewFolder": "New folder",
++  "botsFilesNewFile": "New file",
++  "botsFilesNameLabel": "Name",
++  "botsFilesCreate": "Create",
++  "botsFilesNameEmpty": "Enter a name",
++  "botsFilesNameTaken": "That name is already taken",
++  "botsFilesCreateFailed": "Couldn’t create it — try another name",
++  "botsFilesOpenFailed": "Couldn’t open this file",
++  "botsFilesRuntimeUnavailable": "The local runtime isn’t ready yet",
++  "botsFilesStorageUnavailable": "Phone storage is off — turn on “Access phone files” in Settings",
+   "botsPetOutsideApp": "Show outside the app",
+   "botsPetNotAuthorized": "Not allowed",
+   "botsPetDisplayWhen": "When to show",
+diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
+index c238995..d3ef89f 100644
+--- a/app/lib/l10n/app_zh.arb
++++ b/app/lib/l10n/app_zh.arb
+@@ -1835,6 +1835,23 @@
+   "botsSearchFailed": "没能搜索",
+   "botsNoResults": "没有找到",
+   "botsCopyPath": "复制路径",
++  "botsFilesRootDshHome": "DSH 主目录",
++  "botsFilesRootSdcard": "手机存储",
++  "botsFilesChooseRoot": "选择位置",
++  "botsFilesWritable": "可写",
++  "botsFilesReadOnly": "只读",
++  "botsFilesUnavailable": "未开启",
++  "botsFilesReadOnlyHint": "这里只能看，不能新建文件或文件夹",
++  "botsFilesNewFolder": "新建文件夹",
++  "botsFilesNewFile": "新建文件",
++  "botsFilesNameLabel": "名称",
++  "botsFilesCreate": "创建",
++  "botsFilesNameEmpty": "先起个名字",
++  "botsFilesNameTaken": "已经有这个名字了",
++  "botsFilesCreateFailed": "没能创建，换个名字再试",
++  "botsFilesOpenFailed": "没能打开这个文件",
++  "botsFilesRuntimeUnavailable": "本地运行时还没准备好",
++  "botsFilesStorageUnavailable": "手机存储没开，去设置里打开「访问手机文件」",
+   "botsPetOutsideApp": "App 外显示",
+   "botsPetNotAuthorized": "未授权",
+   "botsPetDisplayWhen": "显示时机",
+diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
+index 43c0bea..7bb2fee 100644
+--- a/app/lib/l10n/gen/app_localizations.dart
++++ b/app/lib/l10n/gen/app_localizations.dart
+@@ -5582,6 +5582,108 @@ abstract class L10n {
+   /// **'复制路径'**
+   String get botsCopyPath;
+ 
++  /// No description provided for @botsFilesRootDshHome.
++  ///
++  /// In zh, this message translates to:
++  /// **'DSH 主目录'**
++  String get botsFilesRootDshHome;
++
++  /// No description provided for @botsFilesRootSdcard.
++  ///
++  /// In zh, this message translates to:
++  /// **'手机存储'**
++  String get botsFilesRootSdcard;
++
++  /// No description provided for @botsFilesChooseRoot.
++  ///
++  /// In zh, this message translates to:
++  /// **'选择位置'**
++  String get botsFilesChooseRoot;
++
++  /// No description provided for @botsFilesWritable.
++  ///
++  /// In zh, this message translates to:
++  /// **'可写'**
++  String get botsFilesWritable;
++
++  /// No description provided for @botsFilesReadOnly.
++  ///
++  /// In zh, this message translates to:
++  /// **'只读'**
++  String get botsFilesReadOnly;
++
++  /// No description provided for @botsFilesUnavailable.
++  ///
++  /// In zh, this message translates to:
++  /// **'未开启'**
++  String get botsFilesUnavailable;
++
++  /// No description provided for @botsFilesReadOnlyHint.
++  ///
++  /// In zh, this message translates to:
++  /// **'这里只能看，不能新建文件或文件夹'**
++  String get botsFilesReadOnlyHint;
++
++  /// No description provided for @botsFilesNewFolder.
++  ///
++  /// In zh, this message translates to:
++  /// **'新建文件夹'**
++  String get botsFilesNewFolder;
++
++  /// No description provided for @botsFilesNewFile.
++  ///
++  /// In zh, this message translates to:
++  /// **'新建文件'**
++  String get botsFilesNewFile;
++
++  /// No description provided for @botsFilesNameLabel.
++  ///
++  /// In zh, this message translates to:
++  /// **'名称'**
++  String get botsFilesNameLabel;
++
++  /// No description provided for @botsFilesCreate.
++  ///
++  /// In zh, this message translates to:
++  /// **'创建'**
++  String get botsFilesCreate;
++
++  /// No description provided for @botsFilesNameEmpty.
++  ///
++  /// In zh, this message translates to:
++  /// **'先起个名字'**
++  String get botsFilesNameEmpty;
++
++  /// No description provided for @botsFilesNameTaken.
++  ///
++  /// In zh, this message translates to:
++  /// **'已经有这个名字了'**
++  String get botsFilesNameTaken;
++
++  /// No description provided for @botsFilesCreateFailed.
++  ///
++  /// In zh, this message translates to:
++  /// **'没能创建，换个名字再试'**
++  String get botsFilesCreateFailed;
++
++  /// No description provided for @botsFilesOpenFailed.
++  ///
++  /// In zh, this message translates to:
++  /// **'没能打开这个文件'**
++  String get botsFilesOpenFailed;
++
++  /// No description provided for @botsFilesRuntimeUnavailable.
++  ///
++  /// In zh, this message translates to:
++  /// **'本地运行时还没准备好'**
++  String get botsFilesRuntimeUnavailable;
++
++  /// No description provided for @botsFilesStorageUnavailable.
++  ///
++  /// In zh, this message translates to:
++  /// **'手机存储没开，去设置里打开「访问手机文件」'**
++  String get botsFilesStorageUnavailable;
++
+   /// No description provided for @botsPetOutsideApp.
+   ///
+   /// In zh, this message translates to:
+diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
+index 65766a3..8b0da74 100644
+--- a/app/lib/l10n/gen/app_localizations_en.dart
++++ b/app/lib/l10n/gen/app_localizations_en.dart
+@@ -3181,6 +3181,57 @@ class L10nEn extends L10n {
+   @override
+   String get botsCopyPath => 'Copy path';
+ 
++  @override
++  String get botsFilesRootDshHome => 'DSH home';
++
++  @override
++  String get botsFilesRootSdcard => 'Phone storage';
++
++  @override
++  String get botsFilesChooseRoot => 'Choose location';
++
++  @override
++  String get botsFilesWritable => 'Writable';
++
++  @override
++  String get botsFilesReadOnly => 'Read-only';
++
++  @override
++  String get botsFilesUnavailable => 'Off';
++
++  @override
++  String get botsFilesReadOnlyHint => 'This location is read-only — you can’t create files or folders here';
++
++  @override
++  String get botsFilesNewFolder => 'New folder';
++
++  @override
++  String get botsFilesNewFile => 'New file';
++
++  @override
++  String get botsFilesNameLabel => 'Name';
++
++  @override
++  String get botsFilesCreate => 'Create';
++
++  @override
++  String get botsFilesNameEmpty => 'Enter a name';
++
++  @override
++  String get botsFilesNameTaken => 'That name is already taken';
++
++  @override
++  String get botsFilesCreateFailed => 'Couldn’t create it — try another name';
++
++  @override
++  String get botsFilesOpenFailed => 'Couldn’t open this file';
++
++  @override
++  String get botsFilesRuntimeUnavailable => 'The local runtime isn’t ready yet';
++
++  @override
++  String get botsFilesStorageUnavailable => 'Phone storage is off — turn on “Access phone files” in Settings';
++
+   @override
+   String get botsPetOutsideApp => 'Show outside the app';
+ 
+diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
+index 876da91..1cae36f 100644
+--- a/app/lib/l10n/gen/app_localizations_zh.dart
++++ b/app/lib/l10n/gen/app_localizations_zh.dart
+@@ -2998,6 +2998,57 @@ class L10nZh extends L10n {
+   @override
+   String get botsCopyPath => '复制路径';
+ 
++  @override
++  String get botsFilesRootDshHome => 'DSH 主目录';
++
++  @override
++  String get botsFilesRootSdcard => '手机存储';
++
++  @override
++  String get botsFilesChooseRoot => '选择位置';
++
++  @override
++  String get botsFilesWritable => '可写';
++
++  @override
++  String get botsFilesReadOnly => '只读';
++
++  @override
++  String get botsFilesUnavailable => '未开启';
++
++  @override
++  String get botsFilesReadOnlyHint => '这里只能看，不能新建文件或文件夹';
++
++  @override
++  String get botsFilesNewFolder => '新建文件夹';
++
++  @override
++  String get botsFilesNewFile => '新建文件';
++
++  @override
++  String get botsFilesNameLabel => '名称';
++
++  @override
++  String get botsFilesCreate => '创建';
++
++  @override
++  String get botsFilesNameEmpty => '先起个名字';
++
++  @override
++  String get botsFilesNameTaken => '已经有这个名字了';
++
++  @override
++  String get botsFilesCreateFailed => '没能创建，换个名字再试';
++
++  @override
++  String get botsFilesOpenFailed => '没能打开这个文件';
++
++  @override
++  String get botsFilesRuntimeUnavailable => '本地运行时还没准备好';
++
++  @override
++  String get botsFilesStorageUnavailable => '手机存储没开，去设置里打开「访问手机文件」';
++
+   @override
+   String get botsPetOutsideApp => 'App 外显示';
+ 
+diff --git a/app/lib/l10n/parts/bots_en.arb b/app/lib/l10n/parts/bots_en.arb
+index f879013..b9108e1 100644
+--- a/app/lib/l10n/parts/bots_en.arb
++++ b/app/lib/l10n/parts/bots_en.arb
+@@ -291,6 +291,23 @@
+   "botsSearchFailed": "Couldn’t search",
+   "botsNoResults": "No results",
+   "botsCopyPath": "Copy path",
++  "botsFilesRootDshHome": "DSH home",
++  "botsFilesRootSdcard": "Phone storage",
++  "botsFilesChooseRoot": "Choose location",
++  "botsFilesWritable": "Writable",
++  "botsFilesReadOnly": "Read-only",
++  "botsFilesUnavailable": "Off",
++  "botsFilesReadOnlyHint": "This location is read-only — you can’t create files or folders here",
++  "botsFilesNewFolder": "New folder",
++  "botsFilesNewFile": "New file",
++  "botsFilesNameLabel": "Name",
++  "botsFilesCreate": "Create",
++  "botsFilesNameEmpty": "Enter a name",
++  "botsFilesNameTaken": "That name is already taken",
++  "botsFilesCreateFailed": "Couldn’t create it — try another name",
++  "botsFilesOpenFailed": "Couldn’t open this file",
++  "botsFilesRuntimeUnavailable": "The local runtime isn’t ready yet",
++  "botsFilesStorageUnavailable": "Phone storage is off — turn on “Access phone files” in Settings",
+   "botsPetOutsideApp": "Show outside the app",
+   "botsPetNotAuthorized": "Not allowed",
+   "botsPetDisplayWhen": "When to show",
+diff --git a/app/lib/l10n/parts/bots_zh.arb b/app/lib/l10n/parts/bots_zh.arb
+index 80169e2..99fbbb6 100644
+--- a/app/lib/l10n/parts/bots_zh.arb
++++ b/app/lib/l10n/parts/bots_zh.arb
+@@ -704,6 +704,23 @@
+   "botsSearchFailed": "没能搜索",
+   "botsNoResults": "没有找到",
+   "botsCopyPath": "复制路径",
++  "botsFilesRootDshHome": "DSH 主目录",
++  "botsFilesRootSdcard": "手机存储",
++  "botsFilesChooseRoot": "选择位置",
++  "botsFilesWritable": "可写",
++  "botsFilesReadOnly": "只读",
++  "botsFilesUnavailable": "未开启",
++  "botsFilesReadOnlyHint": "这里只能看，不能新建文件或文件夹",
++  "botsFilesNewFolder": "新建文件夹",
++  "botsFilesNewFile": "新建文件",
++  "botsFilesNameLabel": "名称",
++  "botsFilesCreate": "创建",
++  "botsFilesNameEmpty": "先起个名字",
++  "botsFilesNameTaken": "已经有这个名字了",
++  "botsFilesCreateFailed": "没能创建，换个名字再试",
++  "botsFilesOpenFailed": "没能打开这个文件",
++  "botsFilesRuntimeUnavailable": "本地运行时还没准备好",
++  "botsFilesStorageUnavailable": "手机存储没开，去设置里打开「访问手机文件」",
+   "botsPetOutsideApp": "App 外显示",
+   "botsPetNotAuthorized": "未授权",
+   "botsPetDisplayWhen": "显示时机",
+diff --git a/app/lib/state/local_file_state.dart b/app/lib/state/local_file_state.dart
+new file mode 100644
+index 0000000..066332f
+--- /dev/null
++++ b/app/lib/state/local_file_state.dart
+@@ -0,0 +1,264 @@
++// Local (on-device) roots of the 文件 page, beside the conversation workspace:
++// the engine's home (`$DSH_HOME`, guest `/root`) and the phone's shared
++// storage (guest `/sdcard`). Both are plain directories the app reaches with
++// `dart:io` — the runtime rootfs lives under the app's own files dir and
++// `/sdcard` maps to the phone's shared storage — so listing and creating
++// folders/files happen here. The 工作区 root stays on the Host's
++// `workspaceFiles` service (a read-only preview in this phase).
++
++import 'dart:async';
++import 'dart:io';
++
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:path_provider/path_provider.dart';
++
++import '../l10n/l10n.dart';
++import 'settings_state.dart';
++
++/// A local root the file page offers.
++enum LocalRootKind { dshHome, sdcard }
++
++/// One local root: where it lives on this phone and whether it may be written.
++class LocalRootSpec {
++  const LocalRootSpec({
++    required this.kind,
++    required this.writable,
++    required this.directory,
++    this.unavailableReason,
++  });
++
++  final LocalRootKind kind;
++  final bool writable;
++
++  /// Host directory standing for the root; null while unavailable.
++  final Directory? directory;
++
++  /// Why the root is unavailable, for the hint shown after a tap.
++  final String? unavailableReason;
++
++  bool get available => directory != null;
++
++  /// The path the engine shows for the root.
++  String get guestPath => kind == LocalRootKind.dshHome ? '/root' : '/sdcard';
++}
++
++/// The host directory that stands for a local root (null: not there yet).
++///
++/// The engine's guest root is the rootfs under the app's files dir
++/// (`filesDir/runtime/rootfs`, see RuntimeInstaller.kt), so its home is
++/// `rootfs/root`. The phone's shared storage only exists here while
++/// 设置 › 引擎 › 访问手机文件 is on.
++final localRootProvider = FutureProvider.family<LocalRootSpec, LocalRootKind>((ref, kind) async {
++  switch (kind) {
++    case LocalRootKind.dshHome:
++      try {
++        final support = await getApplicationSupportDirectory();
++        final home = Directory('${support.path}/runtime/rootfs/root');
++        if (!home.existsSync()) {
++          return LocalRootSpec(
++            kind: kind,
++            writable: true,
++            directory: null,
++            unavailableReason: appL10n.botsFilesRuntimeUnavailable,
++          );
++        }
++        return LocalRootSpec(kind: kind, writable: true, directory: home);
++      } catch (_) {
++        return LocalRootSpec(
++          kind: kind,
++          writable: true,
++          directory: null,
++          unavailableReason: appL10n.botsFilesRuntimeUnavailable,
++        );
++      }
++    case LocalRootKind.sdcard:
++      if (!ref.watch(settingsProvider.select((s) => s.phoneStorage))) {
++        return LocalRootSpec(
++          kind: kind,
++          writable: true,
++          directory: null,
++          unavailableReason: appL10n.botsFilesStorageUnavailable,
++        );
++      }
++      try {
++        final dir = await getExternalStorageDirectory();
++        if (dir == null) {
++          return LocalRootSpec(
++            kind: kind,
++            writable: true,
++            directory: null,
++            unavailableReason: appL10n.botsFilesStorageUnavailable,
++          );
++        }
++        return LocalRootSpec(kind: kind, writable: true, directory: dir);
++      } catch (_) {
++        return LocalRootSpec(
++          kind: kind,
++          writable: true,
++          directory: null,
++          unavailableReason: appL10n.botsFilesStorageUnavailable,
++        );
++      }
++  }
++});
++
++/// The local roots the file page offers, in display order. Unavailable roots
++/// are still listed (with a hint) so the person knows they exist and why.
++final localRootsProvider = FutureProvider<List<LocalRootSpec>>((ref) async {
++  final out = <LocalRootSpec>[];
++  for (final kind in LocalRootKind.values) {
++    final spec = await ref.watch(localRootProvider(kind).future);
++    out.add(spec);
++  }
++  return out;
++});
++
++/// One local directory as the page shows it, using the workspace's entry model
++/// so the same rows render.
++class LocalDir {
++  const LocalDir({this.entries = const [], this.loaded = false, this.error, this.creating = false});
++
++  /// Sorted directories first, then names in natural order.
++  final List<DshWorkspaceEntry> entries;
++  final bool loaded;
++  final Object? error;
++  final bool creating;
++
++  LocalDir copyWith({
++    List<DshWorkspaceEntry>? entries,
++    bool? loaded,
++    Object? error,
++    bool clearError = false,
++    bool? creating,
++  }) => LocalDir(
++    entries: entries ?? this.entries,
++    loaded: loaded ?? this.loaded,
++    error: clearError ? null : error ?? this.error,
++    creating: creating ?? this.creating,
++  );
++}
++
++/// (host root directory, path relative to it; '' = the root).
++typedef LocalDirKey = ({Directory root, String rel});
++
++/// Lists one local directory and creates folders / empty files inside it.
++class LocalDirController extends Notifier<LocalDir> {
++  LocalDirController(this.key);
++
++  final LocalDirKey key;
++
++  Directory get _directory => key.rel.isEmpty ? key.root : Directory('${key.root.path}/${key.rel}');
++
++  @override
++  LocalDir build() {
++    // List after the first frame: writing state during build would be
++    // overwritten by the framework.
++    Future<void>.microtask(_load);
++    return const LocalDir();
++  }
++
++  Future<void> _load() async {
++    final dir = _directory;
++    if (!dir.existsSync()) {
++      state = state.copyWith(loaded: true, error: const FileSystemException('no such directory'));
++      return;
++    }
++    try {
++      final entities = dir.listSync(followLinks: false);
++      final entries = <DshWorkspaceEntry>[];
++      for (final entity in entities) {
++        final name = entity.uri.pathSegments.where((s) => s.isNotEmpty).lastOrNull ?? '';
++        if (name.isEmpty) continue;
++        switch (FileSystemEntity.typeSync(entity.path, followLinks: false)) {
++          case FileSystemEntityType.directory:
++            entries.add(DshWorkspaceEntry(name: name, type: DshWorkspaceEntryType.directory));
++          case FileSystemEntityType.file:
++            int? size;
++            try {
++              size = (entity as File).lengthSync();
++            } catch (_) {}
++            entries.add(DshWorkspaceEntry(name: name, type: DshWorkspaceEntryType.file, size: size));
++          default:
++            entries.add(DshWorkspaceEntry(name: name, type: DshWorkspaceEntryType.other));
++        }
++      }
++      entries.sort(compareLocalEntries);
++      state = state.copyWith(entries: entries, loaded: true, clearError: true);
++    } catch (error) {
++      state = state.copyWith(loaded: true, clearError: true, error: error);
++    }
++  }
++
++  Future<void> refresh() => _load();
++
++  /// Creates [name] as a folder; the list is re-read so it shows up.
++  Future<void> createFolder(String name) => _create(name, directory: true);
++
++  /// Creates [name] as an empty file (a simple text file when [text] is set).
++  Future<void> createFile(String name, {String text = ''}) => _create(name, directory: false, text: text);
++
++  Future<void> _create(String name, {required bool directory, String text = ''}) async {
++    state = state.copyWith(creating: true);
++    try {
++      final parent = _directory;
++      if (!parent.existsSync()) {
++        throw FileSystemException('no such directory', parent.path);
++      }
++      final target = '${parent.path}${Platform.pathSeparator}$name';
++      if (FileSystemEntity.typeSync(target, followLinks: false) != FileSystemEntityType.notFound) {
++        throw FileSystemException('already exists', target);
++      }
++      if (directory) {
++        Directory(target).createSync();
++      } else {
++        File(target).writeAsStringSync(text, flush: true);
++      }
++      await _load();
++    } finally {
++      if (ref.mounted) state = state.copyWith(creating: false);
++    }
++  }
++}
++
++final localDirProvider = NotifierProvider.autoDispose.family<LocalDirController, LocalDir, LocalDirKey>(
++  LocalDirController.new,
++);
++
++/// Directories first, then names in natural order (`2` before `10`), ignoring
++/// case — the same order the workspace list uses.
++int compareLocalEntries(DshWorkspaceEntry a, DshWorkspaceEntry b) {
++  if (a.isDirectory != b.isDirectory) return a.isDirectory ? -1 : 1;
++  final x = a.name.toLowerCase();
++  final y = b.name.toLowerCase();
++  var i = 0;
++  var j = 0;
++  bool digit(int unit) => unit >= 0x30 && unit <= 0x39;
++  while (i < x.length && j < y.length) {
++    final cx = x.codeUnitAt(i);
++    final cy = y.codeUnitAt(j);
++    if (digit(cx) && digit(cy)) {
++      var ei = i;
++      while (ei < x.length && digit(x.codeUnitAt(ei))) {
++        ei++;
++      }
++      var ej = j;
++      while (ej < y.length && digit(y.codeUnitAt(ej))) {
++        ej++;
++      }
++      final nx = x.substring(i, ei).replaceFirst(RegExp('^0+(?=.)'), '');
++      final ny = y.substring(j, ej).replaceFirst(RegExp('^0+(?=.)'), '');
++      if (nx.length != ny.length) return nx.length - ny.length;
++      final c = nx.compareTo(ny);
++      if (c != 0) return c;
++      i = ei;
++      j = ej;
++      continue;
++    }
++    if (cx != cy) return cx - cy;
++    i++;
++    j++;
++  }
++  final rest = (x.length - i) - (y.length - j);
++  return rest != 0 ? rest : a.name.compareTo(b.name);
++}
+diff --git a/app/lib/ui/files/files_page.dart b/app/lib/ui/files/files_page.dart
+index 5c13ff2..bdf1591 100644
+--- a/app/lib/ui/files/files_page.dart
++++ b/app/lib/ui/files/files_page.dart
+@@ -11,10 +11,13 @@ import '../../l10n/l10n.dart';
+ import '../../state/chat_state.dart' show SendMode, chatProvider;
+ import '../../state/connection_state.dart';
+ import '../../state/draft_store.dart';
++import '../../state/local_file_state.dart';
+ import '../../state/workspace_state.dart';
+ import '../chat/composer.dart';
+ import '../shell/page_frame.dart';
++import '../theme/app_icons.dart';
+ import '../theme/theme.dart';
++import 'local_root_browser.dart';
+ import 'workspace_browser.dart';
+ 
+ /// [path] with the Host's home as `~`.
+@@ -57,6 +60,9 @@ class _WorkspaceFilesPageState extends ConsumerState<WorkspaceFilesPage> {
+   final _focus = FocusNode();
+   bool _sending = false;
+ 
++  /// Which root the page shows: null is the conversation workspace.
++  LocalRootKind? _root;
++
+   String _draftText() => ref.read(draftStoreProvider).drafts[widget.sessionId]?.text ?? '';
+ 
+   void _saveDraft() => ref.read(draftStoreProvider.notifier).save(widget.sessionId, _input.text, const []);
+@@ -106,6 +112,20 @@ class _WorkspaceFilesPageState extends ConsumerState<WorkspaceFilesPage> {
+     unawaited(ref.read(chatProvider(widget.sessionId).notifier).cancel());
+   }
+ 
++  Future<void> _pickRoot() async {
++    final localRoots = ref.read(localRootsProvider).value ?? const <LocalRootSpec>[];
++    final choice = await showModalBottomSheet<_RootChoice>(
++      context: context,
++      builder: (sheet) => _RootPickerSheet(
++        selected: _root,
++        roots: localRoots,
++        onPick: (kind) => Navigator.pop(sheet, _RootChoice(kind)),
++      ),
++    );
++    if (choice == null || !mounted) return;
++    setState(() => _root = choice.kind);
++  }
++
+   @override
+   Widget build(BuildContext context) {
+     final l10n = context.l10n;
+@@ -115,32 +135,46 @@ class _WorkspaceFilesPageState extends ConsumerState<WorkspaceFilesPage> {
+     final theme = Theme.of(context);
+     final chat = ref.watch(chatProvider(sessionId).select((s) => (running: s.running, stopping: s.stopping)));
+     final connected = ref.watch(workspaceSourceProvider(sessionId)) != null;
++    final localRoots = ref.watch(localRootsProvider).value ?? const <LocalRootSpec>[];
++    final selected = _root == null ? null : localRoots.where((r) => r.kind == _root).firstOrNull;
++    final picker = GlassIconButton(
++      icon: AppIcons.workspaceGroup,
++      tooltip: l10n.botsFilesChooseRoot,
++      onPressed: _pickRoot,
++    );
+     return Scaffold(
+       backgroundColor: Colors.transparent,
+-      body: WorkspaceBrowser(
+-        sessionId: sessionId,
+-        initialPath: widget.initialPath,
+-        handleBack: true,
+-        now: widget.now,
+-        builder: (context, slivers, refresh) => RefreshIndicator(
+-          onRefresh: refresh,
+-          edgeOffset: MediaQuery.paddingOf(context).top + 56,
+-          child: AppPage(
+-            title: l10n.botsFiles,
+-            subtitle: root == null
+-                ? null
+-                : TailPath(
+-                    homePath(root, home),
+-                    style: AppType.mono(size: 12.5, height: 1.4, color: theme.colorScheme.onSurfaceVariant),
+-                  ),
+-            slivers: [
+-              ...slivers,
+-              // Short folders still pull to refresh.
+-              const WorkspaceFillRest(),
+-            ],
+-          ),
+-        ),
+-      ),
++      body: selected == null
++          ? WorkspaceBrowser(
++              sessionId: sessionId,
++              initialPath: widget.initialPath,
++              handleBack: true,
++              now: widget.now,
++              builder: (context, slivers, refresh) => RefreshIndicator(
++                onRefresh: refresh,
++                edgeOffset: MediaQuery.paddingOf(context).top + 56,
++                child: AppPage(
++                  title: l10n.botsFiles,
++                  actions: [picker],
++                  subtitle: root == null
++                      ? null
++                      : TailPath(
++                          homePath(root, home),
++                          style: AppType.mono(
++                            size: 12.5,
++                            height: 1.4,
++                            color: theme.colorScheme.onSurfaceVariant,
++                          ),
++                        ),
++                  slivers: [
++                    ...slivers,
++                    // Short folders still pull to refresh.
++                    const WorkspaceFillRest(),
++                  ],
++                ),
++              ),
++            )
++          : LocalRootBrowser(spec: selected, now: widget.now, actions: [picker]),
+       bottomNavigationBar: _FilesComposerBar(
+         controller: _input,
+         focusNode: _focus,
+@@ -155,6 +189,75 @@ class _WorkspaceFilesPageState extends ConsumerState<WorkspaceFilesPage> {
+   }
+ }
+ 
++/// One pick from the root sheet: null kind is the conversation workspace.
++class _RootChoice {
++  const _RootChoice(this.kind);
++
++  final LocalRootKind? kind;
++}
++
++/// The three roots of the file page: 工作区 (read-only preview) plus the local
++/// roots — DSH 主目录 and 手机存储 — each with a 可写/只读/未开启 mark.
++class _RootPickerSheet extends StatelessWidget {
++  const _RootPickerSheet({required this.selected, required this.roots, required this.onPick});
++
++  final LocalRootKind? selected;
++  final List<LocalRootSpec> roots;
++  final ValueChanged<LocalRootKind?> onPick;
++
++  @override
++  Widget build(BuildContext context) {
++    final l10n = context.l10n;
++    Widget tile({
++      required IconData icon,
++      required String label,
++      required String mark,
++      required VoidCallback onTap,
++      bool current = false,
++      bool enabled = true,
++    }) => ListTile(
++      leading: Icon(icon),
++      title: Text(label),
++      trailing: Text(mark, style: Theme.of(context).textTheme.labelMedium),
++      enabled: enabled,
++      selected: current,
++      onTap: enabled ? onTap : null,
++    );
++    return SafeArea(
++      top: false,
++      child: Column(
++        mainAxisSize: MainAxisSize.min,
++        crossAxisAlignment: CrossAxisAlignment.stretch,
++        children: [
++          Padding(
++            padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
++            child: Text(l10n.botsFilesChooseRoot, style: Theme.of(context).textTheme.titleMedium),
++          ),
++          tile(
++            icon: AppIcons.folder,
++            label: l10n.botsWorkspace,
++            mark: l10n.botsFilesReadOnly,
++            current: selected == null,
++            onTap: () => onPick(null),
++          ),
++          for (final spec in roots)
++            tile(
++              icon: spec.kind == LocalRootKind.dshHome ? AppIcons.folder : AppIcons.sharedStorage,
++              label: spec.kind == LocalRootKind.dshHome ? l10n.botsFilesRootDshHome : l10n.botsFilesRootSdcard,
++              mark: spec.available
++                  ? (spec.writable ? l10n.botsFilesWritable : l10n.botsFilesReadOnly)
++                  : l10n.botsFilesUnavailable,
++              enabled: spec.available,
++              current: selected == spec.kind,
++              onTap: () => onPick(spec.kind),
++            ),
++          const SizedBox(height: 12),
++        ],
++      ),
++    );
++  }
++}
++
+ /// The composer under the file list: the chat page's own [Composer], with the
+ /// voice keys and the model pill left to the chat (this one only sends text).
+ class _FilesComposerBar extends StatelessWidget {
+diff --git a/app/lib/ui/files/local_root_browser.dart b/app/lib/ui/files/local_root_browser.dart
+new file mode 100644
+index 0000000..d50458d
+--- /dev/null
++++ b/app/lib/ui/files/local_root_browser.dart
+@@ -0,0 +1,361 @@
++// A local root of the 文件 page: the engine's home (`$DSH_HOME`, guest
++// `/root`) or the phone's shared storage (guest `/sdcard`), listed straight
++// from this phone's filesystem. One folder at a time under breadcrumbs, rows
++// with a type glyph and size, and — when the root is writable — 新建文件夹 /
++// 新建文件. Read-only roots show a hint instead of the create keys.
++//
++// This mirrors the workspace browser's look (same row, same card) but has its
++// own folder state: the workspace root stays on the Host's workspaceFiles
++// service.
++
++import 'dart:async';
++import 'dart:io';
++
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++
++import '../../l10n/l10n.dart';
++import '../../state/artifacts.dart';
++import '../../state/local_file_state.dart';
++import '../common/breadcrumb_row.dart';
++import '../common/empty_view.dart';
++import '../common/feature_tile.dart';
++import '../features/feature_kit.dart' show QuietSpinner;
++import '../shell/page_frame.dart';
++import '../theme/app_icons.dart';
++import '../theme/theme.dart';
++import 'workspace_browser.dart' show WorkspaceCardSliver, WorkspaceEntryRow, WorkspaceFillRest;
++
++/// The folder and file list for one local root, with create keys on writable
++/// roots and a read-only hint otherwise.
++class LocalRootBrowser extends ConsumerStatefulWidget {
++  const LocalRootBrowser({super.key, required this.spec, this.now, this.actions = const []});
++
++  final LocalRootSpec spec;
++
++  /// Clock for the time labels (tests).
++  final DateTime Function()? now;
++
++  /// Extra keys in the page bar (the root picker).
++  final List<Widget> actions;
++
++  @override
++  ConsumerState<LocalRootBrowser> createState() => _LocalRootBrowserState();
++}
++
++class _LocalRootBrowserState extends ConsumerState<LocalRootBrowser> {
++  String _rel = '';
++
++  void _go(String rel) {
++    if (rel == _rel) return;
++    setState(() => _rel = rel);
++  }
++
++  String _child(String name) => _rel.isEmpty ? name : '$_rel/$name';
++
++  String _hostPath(String rel) {
++    final root = widget.spec.directory!.path;
++    return rel.isEmpty ? root : '$root/$rel';
++  }
++
++  Future<void> _openFile(String rel) async {
++    final host = _hostPath(rel);
++    try {
++      await ref.read(filesChannelProvider).open(host, name: baseName(host), mime: mimeTypeOf(host));
++    } catch (_) {
++      if (!mounted) return;
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.botsFilesOpenFailed)));
++    }
++  }
++
++  Future<void> _create(bool directory) async {
++    final l10n = context.l10n;
++    final name = await showCreateNameSheet(context, directory ? l10n.botsFilesNewFolder : l10n.botsFilesNewFile);
++    if (name == null || !mounted) return;
++    final controller = ref.read(localDirProvider((root: widget.spec.directory!, rel: _rel)).notifier);
++    try {
++      await (directory ? controller.createFolder(name) : controller.createFile(name));
++      if (!mounted) return;
++      final error = ref.read(localDirProvider((root: widget.spec.directory!, rel: _rel))).error;
++      if (error != null) {
++        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.botsFilesCreateFailed)));
++      }
++    } on FileSystemException {
++      if (!mounted) return;
++      final taken = FileSystemEntity.typeSync(_hostPath(_child(name)), followLinks: false) != FileSystemEntityType.notFound;
++      ScaffoldMessenger.of(
++        context,
++      ).showSnackBar(SnackBar(content: Text(taken ? l10n.botsFilesNameTaken : l10n.botsFilesCreateFailed)));
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final l10n = context.l10n;
++    final spec = widget.spec;
++    final title = spec.kind == LocalRootKind.dshHome ? l10n.botsFilesRootDshHome : l10n.botsFilesRootSdcard;
++    final dir = ref.watch(localDirProvider((root: spec.directory!, rel: _rel)));
++    final parts = _rel.isEmpty ? const <String>[] : _rel.split('/');
++    final subtitle = Column(
++      crossAxisAlignment: CrossAxisAlignment.start,
++      children: [
++        GuestPathText(spec.guestPath),
++        const SizedBox(height: 4),
++        Text(
++          spec.writable ? l10n.botsFilesWritable : l10n.botsFilesReadOnly,
++          style: Theme.of(context).textTheme.labelMedium?.copyWith(
++            color: spec.writable ? DshColors.of(context).success : DshColors.of(context).textTertiary,
++          ),
++        ),
++      ],
++    );
++
++    final slivers = <Widget>[
++      if (spec.writable)
++        SliverToBoxAdapter(child: _CreateKeys(onFolder: () => _create(true), onFile: () => _create(false)))
++      else
++        SliverToBoxAdapter(
++          child: Padding(
++            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
++            child: _ReadOnlyHint(text: l10n.botsFilesReadOnlyHint),
++          ),
++        ),
++      SliverToBoxAdapter(
++        child: BreadcrumbRow(
++          crumbs: [
++            (label: title, path: ''),
++            for (final (i, part) in parts.indexed) (label: part, path: parts.take(i + 1).join('/')),
++          ],
++          onTap: _go,
++        ),
++      ),
++      if (!dir.loaded)
++        const SliverToBoxAdapter(child: QuietSpinner())
++      else if (dir.error != null)
++        SliverToBoxAdapter(
++          child: EmptyView(
++            icon: AppIcons.noFolder,
++            title: l10n.botsFolderOpenFailed,
++            message: l10n.botsFolderReadFailed,
++            actionLabel: l10n.commonRetry,
++            onAction: () => ref.read(localDirProvider((root: spec.directory!, rel: _rel)).notifier).refresh(),
++            padding: const EdgeInsets.fromLTRB(32, 36, 32, 24),
++          ),
++        )
++      else if (dir.entries.isEmpty)
++        SliverToBoxAdapter(
++          child: EmptyView(
++            art: FeatureTile(FeatureKind.files, size: FeatureTile.empty),
++            title: l10n.botsEmptyFolder,
++            padding: const EdgeInsets.fromLTRB(32, 36, 32, 24),
++          ),
++        )
++      else
++        WorkspaceCardSliver(
++          count: dir.entries.length,
++          itemBuilder: (context, i) {
++            final entry = dir.entries[i];
++            return WorkspaceEntryRow(
++              entry: entry,
++              sessionId: '',
++              now: widget.now?.call() ?? DateTime.now(),
++              onTap: switch (entry.type) {
++                DshWorkspaceEntryType.directory => () => _go(_child(entry.name)),
++                DshWorkspaceEntryType.file => () => _openFile(_child(entry.name)),
++                DshWorkspaceEntryType.other => null,
++              },
++            );
++          },
++        ),
++      const WorkspaceFillRest(),
++    ];
++
++    final page = AppPage(
++      title: title,
++      subtitle: subtitle,
++      actions: widget.actions,
++      slivers: slivers,
++    );
++    return PopScope(
++      canPop: _rel.isEmpty,
++      onPopInvokedWithResult: (didPop, _) {
++        if (didPop) return;
++        _go(_parentOf(_rel));
++      },
++      child: page,
++    );
++  }
++
++  static String _parentOf(String rel) {
++    final cut = rel.lastIndexOf('/');
++    return cut < 0 ? '' : rel.substring(0, cut);
++  }
++}
++
++/// 新建文件夹 / 新建文件 keys under the header, on writable roots only.
++class _CreateKeys extends StatelessWidget {
++  const _CreateKeys({required this.onFolder, required this.onFile});
++
++  final VoidCallback onFolder;
++  final VoidCallback onFile;
++
++  @override
++  Widget build(BuildContext context) {
++    final l10n = context.l10n;
++    return Padding(
++      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
++      child: Row(
++        children: [
++          _CreateKey(icon: AppIcons.newFolder, label: l10n.botsFilesNewFolder, onTap: onFolder),
++          const SizedBox(width: 8),
++          _CreateKey(icon: AppIcons.fileNew, label: l10n.botsFilesNewFile, onTap: onFile),
++        ],
++      ),
++    );
++  }
++}
++
++class _CreateKey extends StatelessWidget {
++  const _CreateKey({required this.icon, required this.label, required this.onTap});
++
++  final IconData icon;
++  final String label;
++  final VoidCallback onTap;
++
++  @override
++  Widget build(BuildContext context) {
++    final theme = Theme.of(context);
++    final scheme = theme.colorScheme;
++    return Material(
++      color: scheme.onSurface.withValues(alpha: 0.05),
++      borderRadius: BorderRadius.circular(999),
++      child: InkWell(
++        borderRadius: BorderRadius.circular(999),
++        onTap: onTap,
++        child: Padding(
++          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
++          child: Row(
++            mainAxisSize: MainAxisSize.min,
++            children: [
++              Icon(icon, size: 18, color: scheme.primary),
++              const SizedBox(width: 6),
++              Text(label, style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary, fontSize: 13)),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++/// The read-only note that replaces the create keys on 只读 roots.
++class _ReadOnlyHint extends StatelessWidget {
++  const _ReadOnlyHint({required this.text});
++
++  final String text;
++
++  @override
++  Widget build(BuildContext context) {
++    final dsh = DshColors.of(context);
++    return Row(
++      children: [
++        Icon(AppIcons.lock, size: 16, color: dsh.textTertiary),
++        const SizedBox(width: 6),
++        Expanded(
++          child: Text(text, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: dsh.textTertiary)),
++        ),
++      ],
++    );
++  }
++}
++
++/// Asks for a name and creates on confirm; null when dismissed.
++Future<String?> showCreateNameSheet(BuildContext context, String title) {
++  return showModalBottomSheet<String>(
++    context: context,
++    isScrollControlled: true,
++    builder: (_) => _CreateNameSheet(title: title),
++  );
++}
++
++class _CreateNameSheet extends StatefulWidget {
++  const _CreateNameSheet({required this.title});
++
++  final String title;
++
++  @override
++  State<_CreateNameSheet> createState() => _CreateNameSheetState();
++}
++
++class _CreateNameSheetState extends State<_CreateNameSheet> {
++  final _controller = TextEditingController();
++
++  @override
++  void dispose() {
++    _controller.dispose();
++    super.dispose();
++  }
++
++  void _submit() {
++    final name = _controller.text.trim();
++    if (name.isEmpty) {
++      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.botsFilesNameEmpty)));
++      return;
++    }
++    Navigator.pop(context, name);
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final l10n = context.l10n;
++    return Padding(
++      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
++      child: SafeArea(
++        top: false,
++        child: Padding(
++          padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
++          child: Column(
++            mainAxisSize: MainAxisSize.min,
++            crossAxisAlignment: CrossAxisAlignment.stretch,
++            children: [
++              Text(widget.title, style: Theme.of(context).textTheme.titleMedium),
++              const SizedBox(height: 12),
++              TextField(
++                controller: _controller,
++                autofocus: true,
++                textInputAction: TextInputAction.done,
++                onSubmitted: (_) => _submit(),
++                decoration: InputDecoration(
++                  labelText: l10n.botsFilesNameLabel,
++                  border: const OutlineInputBorder(),
++                ),
++              ),
++              const SizedBox(height: 12),
++              FilledButton(
++                onPressed: _submit,
++                child: Text(l10n.botsFilesCreate),
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++/// A path on one line that keeps its end (the guest path under the title).
++class GuestPathText extends StatelessWidget {
++  const GuestPathText(this.path, {super.key});
++
++  final String path;
++
++  @override
++  Widget build(BuildContext context) {
++    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(
++      color: Theme.of(context).colorScheme.onSurfaceVariant,
++      fontFamily: 'monospace',
++    );
++    return Text(path, maxLines: 1, overflow: TextOverflow.ellipsis, style: style, semanticsLabel: path);
++  }
++}
+diff --git a/app/test/files/local_files_page_test.dart b/app/test/files/local_files_page_test.dart
+new file mode 100644
+index 0000000..eca562c
+--- /dev/null
++++ b/app/test/files/local_files_page_test.dart
+@@ -0,0 +1,141 @@
++// 文件 page's three roots: 工作区 stays the read-only Host workspace; the two
++// local roots (DSH 主目录 / 手机存储) list this phone's files and, being
++// writable, offer 新建文件夹 / 新建文件. The roots are switched from the
++// page bar's 选择位置 sheet, which marks each root 可写 / 只读 / 未开启.
++
++import 'dart:io';
++
++import 'package:dsh_app/state/local_file_state.dart';
++import 'package:dsh_app/ui/files/files_page.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++import '../chat/support/harness.dart';
++import 'support/files_harness.dart';
++
++void main() {
++  setUpAll(loadTestFonts);
++
++  late Directory dshHome;
++  late Directory sdcard;
++
++  setUp(() {
++    dshHome = Directory.systemTemp.createTempSync('dsh-home-');
++    sdcard = Directory.systemTemp.createTempSync('dsh-sdcard-');
++    File('${dshHome.path}/skills.txt').writeAsStringSync('skills');
++    Directory('${dshHome.path}/workspace').createSync();
++    File('${sdcard.path}/Download').writeAsStringSync('down');
++    addTearDown(() {
++      if (dshHome.existsSync()) dshHome.deleteSync(recursive: true);
++      if (sdcard.existsSync()) sdcard.deleteSync(recursive: true);
++    });
++  });
++
++  Future<void> pump(WidgetTester tester) async {
++    usePhoneView(tester);
++    final overrides = [
++      localRootsProvider.overrideWith(
++        (ref) async => [
++          LocalRootSpec(kind: LocalRootKind.dshHome, writable: true, directory: dshHome),
++          LocalRootSpec(kind: LocalRootKind.sdcard, writable: true, directory: sdcard),
++        ],
++      ),
++    ];
++    await tester.pumpWidget(
++      filesApp(const WorkspaceFilesPage(sessionId: 's1'), sampleWorkspace(), overrides: overrides),
++    );
++    await pumpFrames(tester, 8);
++  }
++
++  Future<void> openRoots(WidgetTester tester) async {
++    await tester.tap(find.byTooltip('选择位置'));
++    await pumpFrames(tester, 8);
++  }
++
++  testWidgets('three roots with their 可写 / 只读 marks', (tester) async {
++    await pump(tester);
++    await openRoots(tester);
++    expect(find.text('工作区'), findsWidgets);
++    expect(find.text('DSH 主目录'), findsOneWidget);
++    expect(find.text('手机存储'), findsOneWidget);
++    expect(find.text('只读'), findsOneWidget);
++    expect(find.text('可写'), findsNWidgets(2));
++    // The workspace root is read-only: no create keys are offered.
++    await tester.tap(find.text('工作区').last);
++    await pumpFrames(tester, 8);
++    expect(find.text('新建文件夹'), findsNothing);
++    expect(find.text('新建文件'), findsNothing);
++  });
++
++  testWidgets('DSH 主目录 lists the runtime home, folders first', (tester) async {
++    await pump(tester);
++    await openRoots(tester);
++    await tester.tap(find.text('DSH 主目录'));
++    await pumpFrames(tester, 8);
++    expect(find.text('skills.txt'), findsOneWidget);
++    expect(find.text('workspace'), findsOneWidget);
++    expect(find.text('/root'), findsOneWidget);
++    // Writable root: create keys are there.
++    expect(find.text('新建文件夹'), findsOneWidget);
++    expect(find.text('新建文件'), findsOneWidget);
++  });
++
++  testWidgets('手机存储 lists the shared storage root', (tester) async {
++    await pump(tester);
++    await openRoots(tester);
++    await tester.tap(find.text('手机存储'));
++    await pumpFrames(tester, 8);
++    expect(find.text('Download'), findsOneWidget);
++    expect(find.text('/sdcard'), findsOneWidget);
++  });
++
++  testWidgets('新建文件夹 creates a visible, real folder in a writable root', (tester) async {
++    await pump(tester);
++    await openRoots(tester);
++    await tester.tap(find.text('DSH 主目录'));
++    await pumpFrames(tester, 8);
++
++    await tester.tap(find.text('新建文件夹'));
++    await pumpFrames(tester, 8);
++    final field = find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField));
++    await tester.enterText(field, 'notes');
++    await tester.tap(find.text('创建'));
++    await pumpFrames(tester, 12);
++
++    expect(Directory('${dshHome.path}/notes').existsSync(), isTrue);
++    expect(find.text('notes'), findsOneWidget);
++  });
++
++  testWidgets('新建文件 creates a visible, real empty file in a writable root', (tester) async {
++    await pump(tester);
++    await openRoots(tester);
++    await tester.tap(find.text('DSH 主目录'));
++    await pumpFrames(tester, 8);
++
++    await tester.tap(find.text('新建文件'));
++    await pumpFrames(tester, 8);
++    final field = find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField));
++    await tester.enterText(field, 'todo.txt');
++    await tester.tap(find.text('创建'));
++    await pumpFrames(tester, 12);
++
++    expect(File('${dshHome.path}/todo.txt').readAsStringSync(), '');
++    expect(find.text('todo.txt'), findsOneWidget);
++  });
++
++  testWidgets('an empty name is refused with a hint', (tester) async {
++    await pump(tester);
++    await openRoots(tester);
++    await tester.tap(find.text('DSH 主目录'));
++    await pumpFrames(tester, 8);
++
++    await tester.tap(find.text('新建文件夹'));
++    await pumpFrames(tester, 8);
++    await tester.tap(find.text('创建'));
++    await pumpFrames(tester, 8);
++
++    expect(find.text('先起个名字'), findsOneWidget);
++    // The sheet stays open until a name arrives.
++    expect(find.byType(BottomSheet), findsOneWidget);
++  });
++}
+diff --git a/app/test/state/local_file_state_test.dart b/app/test/state/local_file_state_test.dart
+new file mode 100644
+index 0000000..a747961
+--- /dev/null
++++ b/app/test/state/local_file_state_test.dart
+@@ -0,0 +1,96 @@
++// Local root listing and create-folder/file: the on-device side of the 文件
++// page's $DSH_HOME / sdcard roots, over real temp directories.
++
++import 'dart:io';
++
++import 'package:dsh_app/state/local_file_state.dart';
++import 'package:dsh_client/dsh_client.dart';
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++void main() {
++  late Directory root;
++
++  setUp(() {
++    root = Directory.systemTemp.createTempSync('dsh-local-files-');
++    addTearDown(() {
++      if (root.existsSync()) root.deleteSync(recursive: true);
++    });
++  });
++
++  LocalDir stateOf(ProviderContainer container) => container.read(localDirProvider((root: root, rel: '')));
++
++  test('lists a local directory: folders first, natural name order', () async {
++    Directory('${root.path}/b10').createSync();
++    Directory('${root.path}/a2').createSync();
++    File('${root.path}/z1.txt').writeAsStringSync('x');
++    File('${root.path}/b2.txt').writeAsStringSync('');
++    final container = ProviderContainer();
++    addTearDown(container.dispose);
++
++    await container.read(localDirProvider((root: root, rel: '')).notifier).refresh();
++
++    final dir = stateOf(container);
++    expect(dir.loaded, isTrue);
++    expect(dir.error, isNull);
++    expect(dir.entries.map((e) => e.name), ['a2', 'b10', 'b2.txt', 'z1.txt']);
++    expect(dir.entries.first.type, DshWorkspaceEntryType.directory);
++    expect(dir.entries.last.size, 1);
++  });
++
++  test('createFolder creates the directory and it shows in the list', () async {
++    final container = ProviderContainer();
++    addTearDown(container.dispose);
++    final controller = container.read(localDirProvider((root: root, rel: '')).notifier);
++
++    await controller.createFolder('docs');
++
++    expect(Directory('${root.path}/docs').existsSync(), isTrue);
++    final dir = stateOf(container);
++    expect(dir.entries.any((e) => e.name == 'docs' && e.isDirectory), isTrue);
++  });
++
++  test('createFile creates an empty file and it shows in the list', () async {
++    final container = ProviderContainer();
++    addTearDown(container.dispose);
++    final controller = container.read(localDirProvider((root: root, rel: '')).notifier);
++
++    await controller.createFile('note.txt');
++
++    expect(File('${root.path}/note.txt').readAsStringSync(), '');
++    final dir = stateOf(container);
++    expect(dir.entries.any((e) => e.name == 'note.txt' && e.isFile), isTrue);
++  });
++
++  test('a taken name is refused without touching the existing entry', () async {
++    File('${root.path}/a.txt').writeAsStringSync('keep');
++    final container = ProviderContainer();
++    addTearDown(container.dispose);
++    final controller = container.read(localDirProvider((root: root, rel: '')).notifier);
++
++    await expectLater(controller.createFile('a.txt'), throwsA(isA<FileSystemException>()));
++
++    expect(File('${root.path}/a.txt').readAsStringSync(), 'keep');
++  });
++
++  test('a missing directory reports an error instead of entries', () async {
++    final container = ProviderContainer();
++    addTearDown(container.dispose);
++
++    await container.read(localDirProvider((root: root, rel: 'nope')).notifier).refresh();
++
++    final dir = container.read(localDirProvider((root: root, rel: 'nope')));
++    expect(dir.loaded, isTrue);
++    expect(dir.error, isNotNull);
++  });
++
++  test('compareLocalEntries: directories first, then natural names', () {
++    final a = DshWorkspaceEntry(name: 'a', type: DshWorkspaceEntryType.directory);
++    final b10 = DshWorkspaceEntry(name: 'b10', type: DshWorkspaceEntryType.file);
++    final b2 = DshWorkspaceEntry(name: 'b2', type: DshWorkspaceEntryType.file);
++    final z = DshWorkspaceEntry(name: 'Z', type: DshWorkspaceEntryType.file);
++    expect(compareLocalEntries(a, b10), lessThan(0));
++    expect(compareLocalEntries(b2, b10), lessThan(0));
++    expect(compareLocalEntries(b2, z), lessThan(0));
++  });
++}
+-- 
+2.55.0.windows.5
+
