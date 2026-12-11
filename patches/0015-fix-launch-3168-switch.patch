@@ -1,0 +1,72 @@
+From 4d2eec709c3c42569e78aa846ccca280135295d5 Mon Sep 17 00:00:00 2001
+From: miao <18757758186@163.com>
+Date: Fri, 11 Dec 2026 13:43:04 +0800
+Subject: [PATCH] fix launch 3168 switch
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Invert the setting switch to match its ‘关闭启动动画’ label. Default launch animation remains enabled while the opt-out switch starts off; enabling it persists false so cold starts skip motion.
+---
+ .../settings/appearance/launch_screen_section.dart   |  4 ++--
+ app/test/settings/launch_animation_setting_test.dart | 12 ++++++------
+ 2 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/app/lib/ui/settings/appearance/launch_screen_section.dart b/app/lib/ui/settings/appearance/launch_screen_section.dart
+index 8f2f58cb2..d5cccb0c9 100644
+--- a/app/lib/ui/settings/appearance/launch_screen_section.dart
++++ b/app/lib/ui/settings/appearance/launch_screen_section.dart
+@@ -145,8 +145,8 @@ class _LaunchScreenSectionState extends ConsumerState<LaunchScreenSection> {
+           key: const ValueKey('launch-animation'),
+           title: l10n.launchAnimation,
+           subtitle: l10n.launchAnimationHint,
+-          value: launchAnimation,
+-          onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setLaunchAnimation(v)),
++          value: !launchAnimation,
++          onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setLaunchAnimation(!v)),
+         ),
+       ],
+     );
+diff --git a/app/test/settings/launch_animation_setting_test.dart b/app/test/settings/launch_animation_setting_test.dart
+index 467690349..978b19cb2 100644
+--- a/app/test/settings/launch_animation_setting_test.dart
++++ b/app/test/settings/launch_animation_setting_test.dart
+@@ -1,5 +1,5 @@
+ // #3168 启动画面可关: 设置 → 主题 → 启动画面 has a 「关闭启动动画」switch that
+-// persists through SharedPreferences; default is on.
++// persists through SharedPreferences; default is off.
+ 
+ import 'package:dsh_app/state/settings_state.dart';
+ import 'package:dsh_app/ui/settings/appearance/launch_screen_section.dart';
+@@ -38,23 +38,23 @@ void main() {
+     FlutterSecureStorage.setMockInitialValues({});
+   });
+ 
+-  testWidgets('关闭启动动画 defaults on and persists off', (tester) async {
++  testWidgets('关闭启动动画 defaults off and persists false when enabled', (tester) async {
+     await pump(tester);
+     expect(_tile, findsOneWidget);
+-    expect(tester.widget<Switch>(_switch()).value, isTrue);
++    expect(tester.widget<Switch>(_switch()).value, isFalse);
+     await tester.tap(_tile);
+     await tester.pumpAndSettle();
+     expect((await SharedPreferences.getInstance()).getBool(AppSettings.launchAnimationKey), isFalse);
+   });
+ 
+-  testWidgets('stored off shows the switch off', (tester) async {
++  testWidgets('stored animation off shows the switch on', (tester) async {
+     SharedPreferences.setMockInitialValues({AppSettings.launchAnimationKey: false});
+     await pump(tester);
+     expect(_tile, findsOneWidget);
+-    expect(tester.widget<Switch>(_switch()).value, isFalse);
++    expect(tester.widget<Switch>(_switch()).value, isTrue);
+   });
+ 
+-  testWidgets('turning it back on persists true', (tester) async {
++  testWidgets('turning it back off persists true', (tester) async {
+     SharedPreferences.setMockInitialValues({AppSettings.launchAnimationKey: false});
+     await pump(tester);
+     await tester.tap(_tile);
+-- 
+2.55.0.windows.5
+

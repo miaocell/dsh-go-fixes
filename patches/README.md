@@ -20,6 +20,7 @@
 | `patches/0012-feat-files-2969.patch` | [#2969](https://github.com/ccch1mneyyy/dsh-Go/issues/2969) | 文件页第二段（全文件管理操作）：可写根内文本文件进入内置编辑器编辑保存，保存后列表刷新；长按文件/文件夹提供 重命名、移动（选目标目录）、删除（二次确认+删除后不可恢复提示）；文件提供 下载（存到「下载」），目录栏提供 上传（系统选文件导入，失败可重试）。只读根不出现任何写操作，点文本文件与长按均提示只读。 |
 | `patches/0013-feat-ui_config-ui.json-id-3179.patch` | [#3179](https://github.com/ccch1mneyyy/dsh-Go/issues/3179) | 文件页第一段（ui.json 模型与解析）：`plugins.<package>.{capsule\|button\|status}.{visible\|order\|size}` 支持按插件 id 配置控件显隐、顺序与尺寸档（small/standard/large）。未配置默认全可见、原顺序、standard；非法档位/负 order/类型错记为 issue 并忽略。旧的 seats、density、hideItem.pluginCapsule 等能力不动，旧 ui.json 行为与校验消息顺序不变。 |
 | `patches/0014-feat-plugins-ui.json-3179.patch` | [#3179](https://github.com/ccch1mneyyy/dsh-Go/issues/3179) | 文件页第二段（渲染落地）：插件胶囊行按 `capsule` 隐藏/排序/三档尺寸（高度·内边距·字号有可见差异）；状态条按 `status` 隐藏/排序/缩放；message 长按菜单按 `button` 隐藏与排序插件组（行几何由共享 MenuSheet 固定，尺寸档本期只作用于胶囊与状态条）。全局密度 compact 把未配置默认档降一档（standard→small），comfortable 保持 standard，显式配置优先；未配置插件外观与顺序不变。 |
+| `patches/0015-fix-launch-3168-switch.patch` | [#3168](https://github.com/ccch1mneyyy/dsh-Go/issues/3168) | 修正 0009 的「关闭启动动画」开关：原绑定取反（默认显示开、动画照播），改为默认关、打开后才在冷启动跳过动画；同步设置单测。 |
 
 ## 应用
 
@@ -41,6 +42,7 @@ git am /path/to/patches/0011-*.patch
 git am /path/to/patches/0012-*.patch
 git am /path/to/patches/0013-*.patch
 git am /path/to/patches/0014-*.patch
+git am /path/to/patches/0015-*.patch
 (cd app && flutter pub get && flutter analyze)
 ```
 
