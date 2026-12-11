@@ -1,10 +1,10 @@
-From 532b4ca46cf4221698fc9ad241b5ab7b5f0c9bbe Mon Sep 17 00:00:00 2001
+From af4b8dd2f709a88ba43f340e8a7bbb636b5f4b31 Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Fri, 11 Dec 2026 04:15:14 +0800
-Subject: [PATCH] =?UTF-8?q?feat(files):=20=E6=96=87=E4=BB=B6=E7=AE=A1?=
- =?UTF-8?q?=E7=90=86=E7=BC=96=E8=BE=91/=E9=87=8D=E5=91=BD=E5=90=8D/?=
- =?UTF-8?q?=E7=A7=BB=E5=8A=A8/=E5=88=A0=E9=99=A4=E4=B8=8E=E4=B8=8A?=
- =?UTF-8?q?=E4=BC=A0=E4=B8=8B=E8=BD=BD=20(#2969)?=
+Subject: [PATCH 12/14] =?UTF-8?q?feat(files):=20=E6=96=87=E4=BB=B6?=
+ =?UTF-8?q?=E7=AE=A1=E7=90=86=E7=BC=96=E8=BE=91/=E9=87=8D=E5=91=BD?=
+ =?UTF-8?q?=E5=90=8D/=E7=A7=BB=E5=8A=A8/=E5=88=A0=E9=99=A4=E4=B8=8E?=
+ =?UTF-8?q?=E4=B8=8A=E4=BC=A0=E4=B8=8B=E8=BD=BD=20(#2969)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -28,7 +28,7 @@ Content-Transfer-Encoding: 8bit
  create mode 100644 app/test/files/local_files_ops_test.dart
 
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index 3ae5220..6250dd1 100644
+index ca2d9af57..d2185faa0 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
 @@ -918,6 +918,19 @@
@@ -52,10 +52,10 @@ index 3ae5220..6250dd1 100644
    "botsFilesReadOnly": "Read-only",
    "botsFilesUnavailable": "Off",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index d3ef89f..d2d184a 100644
+index b89354d0f..1c97ab3c7 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
-@@ -1838,6 +1838,19 @@
+@@ -1845,6 +1845,19 @@
    "botsFilesRootDshHome": "DSH 主目录",
    "botsFilesRootSdcard": "手机存储",
    "botsFilesChooseRoot": "选择位置",
@@ -76,7 +76,7 @@ index d3ef89f..d2d184a 100644
    "botsFilesReadOnly": "只读",
    "botsFilesUnavailable": "未开启",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index 7bb2fee..03bb11a 100644
+index be14abe13..ce43979d9 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
 @@ -5600,6 +5600,84 @@ abstract class L10n {
@@ -165,10 +165,10 @@ index 7bb2fee..03bb11a 100644
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 8b0da74..98a24f6 100644
+index e12389df0..01bbfba12 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
-@@ -3190,6 +3190,45 @@ class L10nEn extends L10n {
+@@ -3192,6 +3192,45 @@ class L10nEn extends L10n {
    @override
    String get botsFilesChooseRoot => 'Choose location';
  
@@ -215,10 +215,10 @@ index 8b0da74..98a24f6 100644
    String get botsFilesWritable => 'Writable';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 1cae36f..eaa43aa 100644
+index d46a48f7b..0cdb282e7 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
-@@ -3007,6 +3007,45 @@ class L10nZh extends L10n {
+@@ -3009,6 +3009,45 @@ class L10nZh extends L10n {
    @override
    String get botsFilesChooseRoot => '选择位置';
  
@@ -265,7 +265,7 @@ index 1cae36f..eaa43aa 100644
    String get botsFilesWritable => '可写';
  
 diff --git a/app/lib/l10n/parts/bots_en.arb b/app/lib/l10n/parts/bots_en.arb
-index b9108e1..cec8471 100644
+index 01f4056a2..835a1dc69 100644
 --- a/app/lib/l10n/parts/bots_en.arb
 +++ b/app/lib/l10n/parts/bots_en.arb
 @@ -294,6 +294,19 @@
@@ -289,10 +289,10 @@ index b9108e1..cec8471 100644
    "botsFilesReadOnly": "Read-only",
    "botsFilesUnavailable": "Off",
 diff --git a/app/lib/l10n/parts/bots_zh.arb b/app/lib/l10n/parts/bots_zh.arb
-index 99fbbb6..54d2bd9 100644
+index 55d3d08dd..58044c438 100644
 --- a/app/lib/l10n/parts/bots_zh.arb
 +++ b/app/lib/l10n/parts/bots_zh.arb
-@@ -707,6 +707,19 @@
+@@ -714,6 +714,19 @@
    "botsFilesRootDshHome": "DSH 主目录",
    "botsFilesRootSdcard": "手机存储",
    "botsFilesChooseRoot": "选择位置",
@@ -313,7 +313,7 @@ index 99fbbb6..54d2bd9 100644
    "botsFilesReadOnly": "只读",
    "botsFilesUnavailable": "未开启",
 diff --git a/app/lib/state/local_file_state.dart b/app/lib/state/local_file_state.dart
-index 066332f..06e1412 100644
+index 066332f8a..06e1412a1 100644
 --- a/app/lib/state/local_file_state.dart
 +++ b/app/lib/state/local_file_state.dart
 @@ -7,6 +7,7 @@
@@ -479,7 +479,7 @@ index 066332f..06e1412 100644
  /// case — the same order the workspace list uses.
  int compareLocalEntries(DshWorkspaceEntry a, DshWorkspaceEntry b) {
 diff --git a/app/lib/ui/files/local_root_browser.dart b/app/lib/ui/files/local_root_browser.dart
-index d50458d..7a364f1 100644
+index d50458d8a..7a364f12f 100644
 --- a/app/lib/ui/files/local_root_browser.dart
 +++ b/app/lib/ui/files/local_root_browser.dart
 @@ -12,6 +12,7 @@ import 'dart:async';
@@ -784,7 +784,7 @@ index d50458d..7a364f1 100644
            ),
 diff --git a/app/lib/ui/files/local_text_editor.dart b/app/lib/ui/files/local_text_editor.dart
 new file mode 100644
-index 0000000..05d5fac
+index 000000000..05d5fac0f
 --- /dev/null
 +++ b/app/lib/ui/files/local_text_editor.dart
 @@ -0,0 +1,143 @@
@@ -933,7 +933,7 @@ index 0000000..05d5fac
 +}
 diff --git a/app/test/files/local_files_ops_test.dart b/app/test/files/local_files_ops_test.dart
 new file mode 100644
-index 0000000..5176e62
+index 000000000..5176e6298
 --- /dev/null
 +++ b/app/test/files/local_files_ops_test.dart
 @@ -0,0 +1,247 @@
@@ -1185,7 +1185,7 @@ index 0000000..5176e62
 +  });
 +}
 diff --git a/app/test/state/local_file_state_test.dart b/app/test/state/local_file_state_test.dart
-index a747961..7bc73cc 100644
+index a74796192..7bc73cccf 100644
 --- a/app/test/state/local_file_state_test.dart
 +++ b/app/test/state/local_file_state_test.dart
 @@ -1,6 +1,7 @@

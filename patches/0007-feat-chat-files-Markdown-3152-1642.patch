@@ -1,11 +1,11 @@
-From 13973a4a03534d0e7ea476f7627bf36e2e1c8346 Mon Sep 17 00:00:00 2001
+From 6ed390c150ef28da596403c80990d4066c8578aa Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Fri, 11 Dec 2026 02:00:33 +0800
-Subject: [PATCH] =?UTF-8?q?feat(chat,files):=20=E5=AF=B9=E8=AF=9D=E7=9B=AE?=
- =?UTF-8?q?=E5=BD=95=E9=93=BE=E6=8E=A5=E7=9B=B4=E5=BC=80=E6=96=87=E4=BB=B6?=
- =?UTF-8?q?=E6=B5=8F=E8=A7=88=E5=99=A8=20+=20=E9=94=81=E5=AE=9A=20Markdown?=
- =?UTF-8?q?=20=E6=AE=B5=E8=90=BD=E8=AF=AD=E4=B9=89=E8=8A=82=E7=82=B9=20(#3?=
- =?UTF-8?q?152,=20#1642)?=
+Subject: [PATCH 07/14] =?UTF-8?q?feat(chat,files):=20=E5=AF=B9=E8=AF=9D?=
+ =?UTF-8?q?=E7=9B=AE=E5=BD=95=E9=93=BE=E6=8E=A5=E7=9B=B4=E5=BC=80=E6=96=87?=
+ =?UTF-8?q?=E4=BB=B6=E6=B5=8F=E8=A7=88=E5=99=A8=20+=20=E9=94=81=E5=AE=9A?=
+ =?UTF-8?q?=20Markdown=20=E6=AE=B5=E8=90=BD=E8=AF=AD=E4=B9=89=E8=8A=82?=
+ =?UTF-8?q?=E7=82=B9=20(#3152,=20#1642)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -21,7 +21,7 @@ Content-Transfer-Encoding: 8bit
  create mode 100644 app/test/folder_link_router_test.dart
 
 diff --git a/app/lib/ui/chat/render/markdown_body.dart b/app/lib/ui/chat/render/markdown_body.dart
-index f3c2c75..b436dfc 100644
+index f3c2c7504..b436dfc26 100644
 --- a/app/lib/ui/chat/render/markdown_body.dart
 +++ b/app/lib/ui/chat/render/markdown_body.dart
 @@ -17,6 +17,7 @@ import '../../../state/table_tint_state.dart';
@@ -74,7 +74,7 @@ index f3c2c75..b436dfc 100644
    static void _preview(BuildContext context, String sessionId, String path) {
 diff --git a/app/lib/ui/files/folder_link_router.dart b/app/lib/ui/files/folder_link_router.dart
 new file mode 100644
-index 0000000..2e90ef3
+index 000000000..2e90ef3ce
 --- /dev/null
 +++ b/app/lib/ui/files/folder_link_router.dart
 @@ -0,0 +1,85 @@
@@ -165,7 +165,7 @@ index 0000000..2e90ef3
 +}
 diff --git a/app/test/chat/markdown_paragraph_semantics_test.dart b/app/test/chat/markdown_paragraph_semantics_test.dart
 new file mode 100644
-index 0000000..e321f19
+index 000000000..e321f19af
 --- /dev/null
 +++ b/app/test/chat/markdown_paragraph_semantics_test.dart
 @@ -0,0 +1,81 @@
@@ -252,7 +252,7 @@ index 0000000..e321f19
 +}
 diff --git a/app/test/folder_link_router_test.dart b/app/test/folder_link_router_test.dart
 new file mode 100644
-index 0000000..0e1c4c0
+index 000000000..0e1c4c028
 --- /dev/null
 +++ b/app/test/folder_link_router_test.dart
 @@ -0,0 +1,133 @@

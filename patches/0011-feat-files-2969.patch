@@ -1,9 +1,10 @@
-From 0405674e2278589c14767eeb32664e58853178bb Mon Sep 17 00:00:00 2001
+From a291ea7655b6896d94128b69cc5ee800038fb1a3 Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Fri, 11 Dec 2026 03:58:12 +0800
-Subject: [PATCH] =?UTF-8?q?feat(files):=20=E6=96=87=E4=BB=B6=E9=A1=B5?=
- =?UTF-8?q?=E5=A4=9A=E6=A0=B9=E6=B5=8F=E8=A7=88=E4=B8=8E=E6=96=B0=E5=BB=BA?=
- =?UTF-8?q?=E6=96=87=E4=BB=B6=E5=A4=B9/=E6=96=87=E4=BB=B6=20(#2969)?=
+Subject: [PATCH 11/14] =?UTF-8?q?feat(files):=20=E6=96=87=E4=BB=B6?=
+ =?UTF-8?q?=E9=A1=B5=E5=A4=9A=E6=A0=B9=E6=B5=8F=E8=A7=88=E4=B8=8E=E6=96=B0?=
+ =?UTF-8?q?=E5=BB=BA=E6=96=87=E4=BB=B6=E5=A4=B9/=E6=96=87=E4=BB=B6=20(#296?=
+ =?UTF-8?q?9)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -29,7 +30,7 @@ Content-Transfer-Encoding: 8bit
  create mode 100644 app/test/state/local_file_state_test.dart
 
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index dc2954f..3ae5220 100644
+index 1315898f7..ca2d9af57 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
 @@ -915,6 +915,23 @@
@@ -57,10 +58,10 @@ index dc2954f..3ae5220 100644
    "botsPetNotAuthorized": "Not allowed",
    "botsPetDisplayWhen": "When to show",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index c238995..d3ef89f 100644
+index 36d7c87a2..b89354d0f 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
-@@ -1835,6 +1835,23 @@
+@@ -1842,6 +1842,23 @@
    "botsSearchFailed": "没能搜索",
    "botsNoResults": "没有找到",
    "botsCopyPath": "复制路径",
@@ -85,7 +86,7 @@ index c238995..d3ef89f 100644
    "botsPetNotAuthorized": "未授权",
    "botsPetDisplayWhen": "显示时机",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index 43c0bea..7bb2fee 100644
+index d6da37d69..be14abe13 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
 @@ -5582,6 +5582,108 @@ abstract class L10n {
@@ -198,10 +199,10 @@ index 43c0bea..7bb2fee 100644
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 65766a3..8b0da74 100644
+index d5b1aee52..e12389df0 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
-@@ -3181,6 +3181,57 @@ class L10nEn extends L10n {
+@@ -3183,6 +3183,57 @@ class L10nEn extends L10n {
    @override
    String get botsCopyPath => 'Copy path';
  
@@ -260,10 +261,10 @@ index 65766a3..8b0da74 100644
    String get botsPetOutsideApp => 'Show outside the app';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 876da91..1cae36f 100644
+index db849754f..d46a48f7b 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
-@@ -2998,6 +2998,57 @@ class L10nZh extends L10n {
+@@ -3000,6 +3000,57 @@ class L10nZh extends L10n {
    @override
    String get botsCopyPath => '复制路径';
  
@@ -322,7 +323,7 @@ index 876da91..1cae36f 100644
    String get botsPetOutsideApp => 'App 外显示';
  
 diff --git a/app/lib/l10n/parts/bots_en.arb b/app/lib/l10n/parts/bots_en.arb
-index f879013..b9108e1 100644
+index a6bf63ae6..01f4056a2 100644
 --- a/app/lib/l10n/parts/bots_en.arb
 +++ b/app/lib/l10n/parts/bots_en.arb
 @@ -291,6 +291,23 @@
@@ -350,10 +351,10 @@ index f879013..b9108e1 100644
    "botsPetNotAuthorized": "Not allowed",
    "botsPetDisplayWhen": "When to show",
 diff --git a/app/lib/l10n/parts/bots_zh.arb b/app/lib/l10n/parts/bots_zh.arb
-index 80169e2..99fbbb6 100644
+index aa68e9923..55d3d08dd 100644
 --- a/app/lib/l10n/parts/bots_zh.arb
 +++ b/app/lib/l10n/parts/bots_zh.arb
-@@ -704,6 +704,23 @@
+@@ -711,6 +711,23 @@
    "botsSearchFailed": "没能搜索",
    "botsNoResults": "没有找到",
    "botsCopyPath": "复制路径",
@@ -379,7 +380,7 @@ index 80169e2..99fbbb6 100644
    "botsPetDisplayWhen": "显示时机",
 diff --git a/app/lib/state/local_file_state.dart b/app/lib/state/local_file_state.dart
 new file mode 100644
-index 0000000..066332f
+index 000000000..066332f8a
 --- /dev/null
 +++ b/app/lib/state/local_file_state.dart
 @@ -0,0 +1,264 @@
@@ -648,7 +649,7 @@ index 0000000..066332f
 +  return rest != 0 ? rest : a.name.compareTo(b.name);
 +}
 diff --git a/app/lib/ui/files/files_page.dart b/app/lib/ui/files/files_page.dart
-index 5c13ff2..bdf1591 100644
+index 5c13ff2dc..bdf1591d5 100644
 --- a/app/lib/ui/files/files_page.dart
 +++ b/app/lib/ui/files/files_page.dart
 @@ -11,10 +11,13 @@ import '../../l10n/l10n.dart';
@@ -845,7 +846,7 @@ index 5c13ff2..bdf1591 100644
  class _FilesComposerBar extends StatelessWidget {
 diff --git a/app/lib/ui/files/local_root_browser.dart b/app/lib/ui/files/local_root_browser.dart
 new file mode 100644
-index 0000000..d50458d
+index 000000000..d50458d8a
 --- /dev/null
 +++ b/app/lib/ui/files/local_root_browser.dart
 @@ -0,0 +1,361 @@
@@ -1212,7 +1213,7 @@ index 0000000..d50458d
 +}
 diff --git a/app/test/files/local_files_page_test.dart b/app/test/files/local_files_page_test.dart
 new file mode 100644
-index 0000000..eca562c
+index 000000000..eca562c2e
 --- /dev/null
 +++ b/app/test/files/local_files_page_test.dart
 @@ -0,0 +1,141 @@
@@ -1359,7 +1360,7 @@ index 0000000..eca562c
 +}
 diff --git a/app/test/state/local_file_state_test.dart b/app/test/state/local_file_state_test.dart
 new file mode 100644
-index 0000000..a747961
+index 000000000..a74796192
 --- /dev/null
 +++ b/app/test/state/local_file_state_test.dart
 @@ -0,0 +1,96 @@

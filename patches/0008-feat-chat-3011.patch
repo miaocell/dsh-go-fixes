@@ -1,7 +1,7 @@
-From 1c058d0c632d9817a32736b58116c701275f2d7a Mon Sep 17 00:00:00 2001
+From 1d02099cb79936d3699c9722168f27e7b9a240e1 Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Fri, 11 Dec 2026 02:34:27 +0800
-Subject: [PATCH] =?UTF-8?q?feat(chat):=20=E6=9C=89=E8=8D=89=E7=A8=BF?=
+Subject: [PATCH 08/14] =?UTF-8?q?feat(chat):=20=E6=9C=89=E8=8D=89=E7=A8=BF?=
  =?UTF-8?q?=E6=97=B6=E9=BA=A6=E5=85=8B=E9=A3=8E+=E5=8F=91=E9=80=81?=
  =?UTF-8?q?=E5=8F=8C=E9=94=AE=E5=B8=B8=E9=A9=BB=EF=BC=8C=E8=AF=86=E5=88=AB?=
  =?UTF-8?q?=E7=BB=93=E6=9E=9C=E6=8F=92=E5=85=A5=E5=85=89=E6=A0=87=E5=A4=84?=
@@ -16,7 +16,7 @@ Content-Transfer-Encoding: 8bit
  2 files changed, 52 insertions(+), 2 deletions(-)
 
 diff --git a/app/lib/ui/chat/composer.dart b/app/lib/ui/chat/composer.dart
-index 32d5d66..ed55320 100644
+index 32d5d6678..ed55320aa 100644
 --- a/app/lib/ui/chat/composer.dart
 +++ b/app/lib/ui/chat/composer.dart
 @@ -526,6 +526,9 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
@@ -73,7 +73,7 @@ index 32d5d66..ed55320 100644
                          ],
                        ),
 diff --git a/app/test/chat/composer_voice_test.dart b/app/test/chat/composer_voice_test.dart
-index 1768513..1e3f339 100644
+index 176851395..1e3f3391a 100644
 --- a/app/test/chat/composer_voice_test.dart
 +++ b/app/test/chat/composer_voice_test.dart
 @@ -82,15 +82,40 @@ Future<void> _settle(WidgetTester tester) async {

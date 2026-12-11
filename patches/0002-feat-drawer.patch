@@ -1,10 +1,11 @@
-From 62fadda16b77b0f3b427c5c3af4a107859db1b64 Mon Sep 17 00:00:00 2001
+From df8a8a1265dc39c66f955c0bb948e212161c6822 Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Wed, 9 Dec 2026 11:06:51 +0800
-Subject: [PATCH 2/5] =?UTF-8?q?feat(drawer):=20=E6=8C=89=E5=B7=A5=E4=BD=9C?=
- =?UTF-8?q?=E5=8C=BA=E5=88=86=E7=BB=84=E3=80=81=E5=B7=A5=E4=BD=9C=E5=8C=BA?=
- =?UTF-8?q?=E6=90=9C=E7=B4=A2=E3=80=81=E8=A1=8C=E5=86=85=E6=97=B6=E9=97=B4?=
- =?UTF-8?q?=E4=B8=8E=E4=BC=99=E4=BC=B4=E5=85=A5=E5=8F=A3=E5=BC=80=E5=85=B3?=
+Subject: [PATCH 02/14] =?UTF-8?q?feat(drawer):=20=E6=8C=89=E5=B7=A5?=
+ =?UTF-8?q?=E4=BD=9C=E5=8C=BA=E5=88=86=E7=BB=84=E3=80=81=E5=B7=A5=E4=BD=9C?=
+ =?UTF-8?q?=E5=8C=BA=E6=90=9C=E7=B4=A2=E3=80=81=E8=A1=8C=E5=86=85=E6=97=B6?=
+ =?UTF-8?q?=E9=97=B4=E4=B8=8E=E4=BC=99=E4=BC=B4=E5=85=A5=E5=8F=A3=E5=BC=80?=
+ =?UTF-8?q?=E5=85=B3?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -34,7 +35,7 @@ Content-Transfer-Encoding: 8bit
  app/lib/ui/shell/drawer/folder_sheets.dart    |  30 ++++-
  app/lib/ui/shell/drawer/session_tile.dart     |  17 +++
  app/lib/ui/shell/session_search_page.dart     |  13 +-
- app/lib/ui/shell/sessions_drawer.dart         |  20 +--
+ app/lib/ui/shell/sessions_drawer.dart         |   7 +-
  app/lib/ui/workspace/workspace_switcher.dart  |  53 +++++++-
  app/lib/ui_config/ui_config_labels.dart       |   1 +
  app/lib/ui_config/ui_config_model.dart        |   2 +-
@@ -43,11 +44,11 @@ Content-Transfer-Encoding: 8bit
  app/test/drawer/drawer_state_test.dart        |  66 ++++++++++
  .../fixtures/errors-mixed.expected.json       |   2 +-
  app/test/workspace/workspace_flows_test.dart  |   6 +-
- 27 files changed, 617 insertions(+), 42 deletions(-)
+ 27 files changed, 610 insertions(+), 36 deletions(-)
  create mode 100644 app/lib/ui/common/date_label.dart
 
 diff --git a/app/assets/skills/dsh-go-ui/SKILL.md b/app/assets/skills/dsh-go-ui/SKILL.md
-index 1fdc36a..6b6e62f 100644
+index 1fdc36a3f..6b6e62f34 100644
 --- a/app/assets/skills/dsh-go-ui/SKILL.md
 +++ b/app/assets/skills/dsh-go-ui/SKILL.md
 @@ -43,6 +43,7 @@ dsh-go App 会读 `$DSH_HOME/dsh-go/ui.json`（`DSH_HOME` 默认 `~/.dsh`），
@@ -68,7 +69,7 @@ index 1fdc36a..6b6e62f 100644
  | `theme.accentPreset` | `mist` 雾蓝、`daiqing` 黛青、`dusk` 暮紫、`turquoise` 松石、`amber` 琥珀、`graphite` 石墨 |
  | `theme.accent` | 自定义强调色 `#RRGGBB`（App 会自动调到对比度达标）；和 `accentPreset` 二选一 |
 diff --git a/app/assets/skills/dsh-go-ui/schema.json b/app/assets/skills/dsh-go-ui/schema.json
-index 692dd81..cd9aad6 100644
+index 692dd813f..cd9aad6bd 100644
 --- a/app/assets/skills/dsh-go-ui/schema.json
 +++ b/app/assets/skills/dsh-go-ui/schema.json
 @@ -143,7 +143,7 @@
@@ -81,10 +82,10 @@ index 692dd81..cd9aad6 100644
      "themeMode": { "enum": ["system", "light", "dark"] },
      "accentPreset": { "enum": ["mist", "daiqing", "dusk", "turquoise", "amber", "graphite"] },
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index 9bc2ce7..7692fe5 100644
+index 17a4b14f9..f1f02c166 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
-@@ -6016,6 +6016,8 @@
+@@ -6083,6 +6083,8 @@
    "remoteWorkspaceRemoveBody": "Folder and chats stay",
    "remoteWorkspaceRemove": "Remove",
    "remoteWorkspace": "Workspace",
@@ -93,7 +94,7 @@ index 9bc2ce7..7692fe5 100644
    "remoteWorkspaceNewChatHere": "New chat here",
    "remoteWorkspaceUnpin": "Unpin",
    "remoteWorkspaceGroup": "Group",
-@@ -6494,6 +6496,11 @@
+@@ -6570,6 +6572,11 @@
    "shellSort": "Sort",
    "shellRecentActivity": "Recent activity",
    "shellCreatedTime": "Date created",
@@ -105,7 +106,7 @@ index 9bc2ce7..7692fe5 100644
    "shellNewFolder": "New folder",
    "shellManageFolders": "Manage folders",
    "shellMultiSelect": "Select",
-@@ -6568,6 +6575,7 @@
+@@ -6644,6 +6651,7 @@
    "shellHideWhaleTail": "Whale tail",
    "shellHideTodoPill": "To-do bar",
    "shellHideGoalBar": "Goal bar",
@@ -114,10 +115,10 @@ index 9bc2ce7..7692fe5 100644
    "shellThisWeek": "This week",
    "shellEarlier": "Earlier",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index 536a9e4..7dba267 100644
+index 0572969ca..9e4bda287 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
-@@ -11748,6 +11748,8 @@
+@@ -11859,6 +11859,8 @@
    "remoteWorkspaceRemoveBody": "文件夹和对话都会保留",
    "remoteWorkspaceRemove": "移除",
    "remoteWorkspace": "工作区",
@@ -126,7 +127,7 @@ index 536a9e4..7dba267 100644
    "remoteWorkspaceNewChatHere": "在这里新建对话",
    "remoteWorkspaceUnpin": "取消置顶",
    "remoteWorkspaceGroup": "分组",
-@@ -12663,6 +12665,31 @@
+@@ -12790,6 +12792,31 @@
    "shellSort": "排序",
    "shellRecentActivity": "最近活动",
    "shellCreatedTime": "创建时间",
@@ -158,7 +159,7 @@ index 536a9e4..7dba267 100644
    "shellNewFolder": "新建文件夹",
    "shellManageFolders": "管理文件夹",
    "shellMultiSelect": "多选",
-@@ -12817,6 +12844,7 @@
+@@ -12944,6 +12971,7 @@
    "shellHideWhaleTail": "鲸尾",
    "shellHideTodoPill": "待办条",
    "shellHideGoalBar": "目标条",
@@ -167,10 +168,10 @@ index 536a9e4..7dba267 100644
    "shellThisWeek": "本周",
    "shellEarlier": "更早",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index 43083e1..cbea180 100644
+index a8bd79eb6..65279ca23 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
-@@ -36210,6 +36210,18 @@ abstract class L10n {
+@@ -36612,6 +36612,18 @@ abstract class L10n {
    /// **'工作区'**
    String get remoteWorkspace;
  
@@ -189,7 +190,7 @@ index 43083e1..cbea180 100644
    /// No description provided for @remoteWorkspaceNewChatHere.
    ///
    /// In zh, this message translates to:
-@@ -39078,6 +39090,36 @@ abstract class L10n {
+@@ -39534,6 +39546,36 @@ abstract class L10n {
    /// **'创建时间'**
    String get shellCreatedTime;
  
@@ -226,7 +227,7 @@ index 43083e1..cbea180 100644
    /// No description provided for @shellNewFolder.
    ///
    /// In zh, this message translates to:
-@@ -39522,6 +39564,12 @@ abstract class L10n {
+@@ -39978,6 +40020,12 @@ abstract class L10n {
    /// **'目标条'**
    String get shellHideGoalBar;
  
@@ -240,10 +241,10 @@ index 43083e1..cbea180 100644
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 0829080..30284d9 100644
+index e2ce3663b..a5f0aed99 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
-@@ -20688,6 +20688,12 @@ class L10nEn extends L10n {
+@@ -20909,6 +20909,12 @@ class L10nEn extends L10n {
    @override
    String get remoteWorkspace => 'Workspace';
  
@@ -256,7 +257,7 @@ index 0829080..30284d9 100644
    @override
    String get remoteWorkspaceNewChatHere => 'New chat here';
  
-@@ -22393,6 +22399,37 @@ class L10nEn extends L10n {
+@@ -22645,6 +22651,37 @@ class L10nEn extends L10n {
    @override
    String get shellCreatedTime => 'Date created';
  
@@ -294,7 +295,7 @@ index 0829080..30284d9 100644
    @override
    String get shellNewFolder => 'New folder';
  
-@@ -22639,6 +22676,9 @@ class L10nEn extends L10n {
+@@ -22891,6 +22928,9 @@ class L10nEn extends L10n {
    @override
    String get shellHideGoalBar => 'Goal bar';
  
@@ -305,10 +306,10 @@ index 0829080..30284d9 100644
    String get shellToday => 'Today';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 1144303..3057a5f 100644
+index 98cf879e1..f71d0abe9 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
-@@ -19697,6 +19697,12 @@ class L10nZh extends L10n {
+@@ -19908,6 +19908,12 @@ class L10nZh extends L10n {
    @override
    String get remoteWorkspace => '工作区';
  
@@ -321,7 +322,7 @@ index 1144303..3057a5f 100644
    @override
    String get remoteWorkspaceNewChatHere => '在这里新建对话';
  
-@@ -21244,6 +21250,25 @@ class L10nZh extends L10n {
+@@ -21484,6 +21490,25 @@ class L10nZh extends L10n {
    @override
    String get shellCreatedTime => '创建时间';
  
@@ -347,7 +348,7 @@ index 1144303..3057a5f 100644
    @override
    String get shellNewFolder => '新建文件夹';
  
-@@ -21488,6 +21513,9 @@ class L10nZh extends L10n {
+@@ -21728,6 +21753,9 @@ class L10nZh extends L10n {
    @override
    String get shellHideGoalBar => '目标条';
  
@@ -358,7 +359,7 @@ index 1144303..3057a5f 100644
    String get shellToday => '今天';
  
 diff --git a/app/lib/l10n/parts/remote_en.arb b/app/lib/l10n/parts/remote_en.arb
-index 1e9a4ff..5674775 100644
+index 1e9a4ffb7..567477572 100644
 --- a/app/lib/l10n/parts/remote_en.arb
 +++ b/app/lib/l10n/parts/remote_en.arb
 @@ -400,6 +400,8 @@
@@ -371,7 +372,7 @@ index 1e9a4ff..5674775 100644
    "remoteWorkspaceUnpin": "Unpin",
    "remoteWorkspaceGroup": "Group",
 diff --git a/app/lib/l10n/parts/remote_zh.arb b/app/lib/l10n/parts/remote_zh.arb
-index 0e6484f..8fcfd52 100644
+index 0e6484ff3..8fcfd52dd 100644
 --- a/app/lib/l10n/parts/remote_zh.arb
 +++ b/app/lib/l10n/parts/remote_zh.arb
 @@ -834,6 +834,8 @@
@@ -384,10 +385,10 @@ index 0e6484f..8fcfd52 100644
    "remoteWorkspaceUnpin": "取消置顶",
    "remoteWorkspaceGroup": "分组",
 diff --git a/app/lib/l10n/parts/shell_en.arb b/app/lib/l10n/parts/shell_en.arb
-index a4f1b03..25f174f 100644
+index aa9fa8a00..32f8d3c54 100644
 --- a/app/lib/l10n/parts/shell_en.arb
 +++ b/app/lib/l10n/parts/shell_en.arb
-@@ -77,6 +77,11 @@
+@@ -84,6 +84,11 @@
    "shellSort": "Sort",
    "shellRecentActivity": "Recent activity",
    "shellCreatedTime": "Date created",
@@ -399,7 +400,7 @@ index a4f1b03..25f174f 100644
    "shellNewFolder": "New folder",
    "shellManageFolders": "Manage folders",
    "shellMultiSelect": "Select",
-@@ -151,6 +156,7 @@
+@@ -158,6 +163,7 @@
    "shellHideWhaleTail": "Whale tail",
    "shellHideTodoPill": "To-do bar",
    "shellHideGoalBar": "Goal bar",
@@ -408,10 +409,10 @@ index a4f1b03..25f174f 100644
    "shellThisWeek": "This week",
    "shellEarlier": "Earlier",
 diff --git a/app/lib/l10n/parts/shell_zh.arb b/app/lib/l10n/parts/shell_zh.arb
-index 9a8105e..62c125e 100644
+index 326fcbf6a..9450a10a3 100644
 --- a/app/lib/l10n/parts/shell_zh.arb
 +++ b/app/lib/l10n/parts/shell_zh.arb
-@@ -167,6 +167,31 @@
+@@ -181,6 +181,31 @@
    "shellSort": "排序",
    "shellRecentActivity": "最近活动",
    "shellCreatedTime": "创建时间",
@@ -443,7 +444,7 @@ index 9a8105e..62c125e 100644
    "shellNewFolder": "新建文件夹",
    "shellManageFolders": "管理文件夹",
    "shellMultiSelect": "多选",
-@@ -321,6 +346,7 @@
+@@ -335,6 +360,7 @@
    "shellHideWhaleTail": "鲸尾",
    "shellHideTodoPill": "待办条",
    "shellHideGoalBar": "目标条",
@@ -452,7 +453,7 @@ index 9a8105e..62c125e 100644
    "shellThisWeek": "本周",
    "shellEarlier": "更早",
 diff --git a/app/lib/state/drawer_view_state.dart b/app/lib/state/drawer_view_state.dart
-index 8b09239..8ad8418 100644
+index 8b09239a9..8ad841874 100644
 --- a/app/lib/state/drawer_view_state.dart
 +++ b/app/lib/state/drawer_view_state.dart
 @@ -107,11 +107,18 @@ enum DrawerSort {
@@ -654,7 +655,7 @@ index 8b09239..8ad8418 100644
  }
 diff --git a/app/lib/ui/common/date_label.dart b/app/lib/ui/common/date_label.dart
 new file mode 100644
-index 0000000..b3269cc
+index 000000000..b3269cc34
 --- /dev/null
 +++ b/app/lib/ui/common/date_label.dart
 @@ -0,0 +1,18 @@
@@ -677,7 +678,7 @@ index 0000000..b3269cc
 +  return '${local.year}/${local.month}/${local.day}';
 +}
 diff --git a/app/lib/ui/shell/drawer/drawer_list.dart b/app/lib/ui/shell/drawer/drawer_list.dart
-index 77e625e..3ce7959 100644
+index 77e625ef0..3ce795941 100644
 --- a/app/lib/ui/shell/drawer/drawer_list.dart
 +++ b/app/lib/ui/shell/drawer/drawer_list.dart
 @@ -12,6 +12,8 @@ import '../../../state/drawer_view_state.dart';
@@ -749,7 +750,7 @@ index 77e625e..3ce7959 100644
            if (!foldersLabelled) {
              foldersLabelled = true;
 diff --git a/app/lib/ui/shell/drawer/folder_header.dart b/app/lib/ui/shell/drawer/folder_header.dart
-index 70d6e90..bed29dd 100644
+index 70d6e9080..bed29ddee 100644
 --- a/app/lib/ui/shell/drawer/folder_header.dart
 +++ b/app/lib/ui/shell/drawer/folder_header.dart
 @@ -160,3 +160,88 @@ class _EmptyFolderLine extends StatelessWidget {
@@ -842,7 +843,7 @@ index 70d6e90..bed29dd 100644
 +  }
 +}
 diff --git a/app/lib/ui/shell/drawer/folder_sheets.dart b/app/lib/ui/shell/drawer/folder_sheets.dart
-index 0905e42..cd70efe 100644
+index 0905e42f9..cd70efeb5 100644
 --- a/app/lib/ui/shell/drawer/folder_sheets.dart
 +++ b/app/lib/ui/shell/drawer/folder_sheets.dart
 @@ -33,13 +33,15 @@ class DrawerViewSheet extends ConsumerWidget {
@@ -900,7 +901,7 @@ index 0905e42..cd70efe 100644
      );
    }
 diff --git a/app/lib/ui/shell/drawer/session_tile.dart b/app/lib/ui/shell/drawer/session_tile.dart
-index 27aceb1..70d00c9 100644
+index 27aceb15f..70d00c9a1 100644
 --- a/app/lib/ui/shell/drawer/session_tile.dart
 +++ b/app/lib/ui/shell/drawer/session_tile.dart
 @@ -29,6 +29,7 @@ class SessionTile extends StatelessWidget {
@@ -949,7 +950,7 @@ index 27aceb1..70d00c9 100644
                      duration: AppMotion.of(context, AppMotion.quick),
                      layoutBuilder: (current, previous) =>
 diff --git a/app/lib/ui/shell/session_search_page.dart b/app/lib/ui/shell/session_search_page.dart
-index 9d8f4b5..ec4afce 100644
+index 9d8f4b5d7..ec4afce0a 100644
 --- a/app/lib/ui/shell/session_search_page.dart
 +++ b/app/lib/ui/shell/session_search_page.dart
 @@ -12,6 +12,7 @@ import '../../state/session_deletion_state.dart';
@@ -980,11 +981,11 @@ index 9d8f4b5..ec4afce 100644
  /// Content-search status under the results: searching, titles only on this
  /// host, a failure with retry, or the Host's 20-hit cap.
 diff --git a/app/lib/ui/shell/sessions_drawer.dart b/app/lib/ui/shell/sessions_drawer.dart
-index ff8b863..3155122 100644
+index ec63b89e2..5f03e8629 100644
 --- a/app/lib/ui/shell/sessions_drawer.dart
 +++ b/app/lib/ui/shell/sessions_drawer.dart
-@@ -25,6 +25,8 @@ import '../../state/session_deletion_state.dart';
- import '../../state/sessions_state.dart';
+@@ -26,6 +26,8 @@ import '../../state/sessions_state.dart';
+ import '../../state/slim_mode_state.dart';
  import '../../state/read_list_identity.dart';
  import '../../state/workspaces_state.dart';
 +import '../../ui_config/ui_config_model.dart' show UiHideItem;
@@ -992,33 +993,20 @@ index ff8b863..3155122 100644
  import '../bots/bots_page.dart' show BotsPage, UnreadBadge;
  import '../chat/media/media_format.dart' show chatTitleShown;
  import '../companion/companion_drawer_row.dart';
-@@ -201,14 +203,16 @@ class SessionsDrawer extends ConsumerWidget {
+@@ -205,8 +207,9 @@ class SessionsDrawer extends ConsumerWidget {
          onClose: onClose,
          trailing: switcher ? null : _ViewOptionsKey(onClose: onClose, besideSearch: true),
        ),
 -      // 伙伴小屋 has a fixed place here, whatever list or host is showing.
--      CompanionDrawerRow(
--        onTap: () {
--          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CompanionPage(sections: true)));
--          // Close once the page covers us, so "back" lands on the chat.
--          Future<void>.delayed(AppMotion.slow, onClose);
--        },
--      ),
+-      if (companion)
 +      // 伙伴小屋 has a fixed place here, whatever list or host is showing —
 +      // unless `hide.companionRow` (ui.json) turns the row off.
-+      if (!ref.watch(uiHiddenProvider(UiHideItem.companionRow)))
-+        CompanionDrawerRow(
-+          onTap: () {
-+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CompanionPage(sections: true)));
-+            // Close once the page covers us, so "back" lands on the chat.
-+            Future<void>.delayed(AppMotion.slow, onClose);
-+          },
-+        ),
-       // The workspace switcher (once the host's workspace list has
-       // arrived) and the list's options, then the status filters. With no
-       // switcher the options sit beside the search bar instead of alone on an
++      if (companion && !ref.watch(uiHiddenProvider(UiHideItem.companionRow)))
+         CompanionDrawerRow(
+           onTap: () {
+             Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CompanionPage(sections: true)));
 diff --git a/app/lib/ui/workspace/workspace_switcher.dart b/app/lib/ui/workspace/workspace_switcher.dart
-index 22fcdc2..71805a8 100644
+index 22fcdc2cd..71805a8ef 100644
 --- a/app/lib/ui/workspace/workspace_switcher.dart
 +++ b/app/lib/ui/workspace/workspace_switcher.dart
 @@ -117,19 +117,42 @@ Future<void> showWorkspaceSheet(BuildContext context, {required VoidCallback onM
@@ -1106,7 +1094,7 @@ index 22fcdc2..71805a8 100644
                  margin: margin,
                  children: [
 diff --git a/app/lib/ui_config/ui_config_labels.dart b/app/lib/ui_config/ui_config_labels.dart
-index 2e4b291..62446da 100644
+index 2e4b29182..62446da12 100644
 --- a/app/lib/ui_config/ui_config_labels.dart
 +++ b/app/lib/ui_config/ui_config_labels.dart
 @@ -22,6 +22,7 @@ Map<UiHideItem, String> get _hideNames => {
@@ -1118,7 +1106,7 @@ index 2e4b291..62446da 100644
  
  Map<String, String> get _groupNames => {
 diff --git a/app/lib/ui_config/ui_config_model.dart b/app/lib/ui_config/ui_config_model.dart
-index e3d250b..018d3da 100644
+index e3d250b52..018d3da72 100644
 --- a/app/lib/ui_config/ui_config_model.dart
 +++ b/app/lib/ui_config/ui_config_model.dart
 @@ -210,7 +210,7 @@ enum UiDrawerFilter { all, running, pending, unread }
@@ -1131,7 +1119,7 @@ index e3d250b..018d3da 100644
  enum UiThemeMode { system, light, dark }
  
 diff --git a/app/lib/ui_config/ui_config_schema.dart b/app/lib/ui_config/ui_config_schema.dart
-index ebd45ae..8efa213 100644
+index ebd45ae69..8efa213a5 100644
 --- a/app/lib/ui_config/ui_config_schema.dart
 +++ b/app/lib/ui_config/ui_config_schema.dart
 @@ -74,6 +74,7 @@ abstract final class UiSchema {
@@ -1143,7 +1131,7 @@ index ebd45ae..8efa213 100644
    static const themeModes = ['system', 'light', 'dark'];
  
 diff --git a/app/test/drawer/drawer_flows_test.dart b/app/test/drawer/drawer_flows_test.dart
-index 367335c..0c424b0 100644
+index 367335c38..0c424b029 100644
 --- a/app/test/drawer/drawer_flows_test.dart
 +++ b/app/test/drawer/drawer_flows_test.dart
 @@ -174,6 +174,8 @@ void main() {
@@ -1165,7 +1153,7 @@ index 367335c..0c424b0 100644
      await _settle(tester);
      expect(container.read(drawerSelectionProvider), {'s2'});
 diff --git a/app/test/drawer/drawer_state_test.dart b/app/test/drawer/drawer_state_test.dart
-index f171f5e..379740f 100644
+index f171f5ea4..379740f02 100644
 --- a/app/test/drawer/drawer_state_test.dart
 +++ b/app/test/drawer/drawer_state_test.dart
 @@ -11,6 +11,7 @@ import 'package:dsh_app/state/hosts_state.dart';
@@ -1273,7 +1261,7 @@ index f171f5e..379740f 100644
        expect(stored.byId(read)!.emoji, '📚');
  
 diff --git a/app/test/ui_config/fixtures/errors-mixed.expected.json b/app/test/ui_config/fixtures/errors-mixed.expected.json
-index a96973c..cb3b465 100644
+index a96973cf6..cb3b465c8 100644
 --- a/app/test/ui_config/fixtures/errors-mixed.expected.json
 +++ b/app/test/ui_config/fixtures/errors-mixed.expected.json
 @@ -140,7 +140,7 @@
@@ -1286,7 +1274,7 @@ index a96973c..cb3b465 100644
      {
        "pointer": "/hide/2",
 diff --git a/app/test/workspace/workspace_flows_test.dart b/app/test/workspace/workspace_flows_test.dart
-index 7b3156b..f0f7f77 100644
+index 7b3156ba3..f0f7f774e 100644
 --- a/app/test/workspace/workspace_flows_test.dart
 +++ b/app/test/workspace/workspace_flows_test.dart
 @@ -59,9 +59,9 @@ class _RemoteHost extends ActiveHostController {

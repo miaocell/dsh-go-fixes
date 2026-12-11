@@ -1,10 +1,10 @@
-From e40e30d0ff61b306232bef128aa459d33af30768 Mon Sep 17 00:00:00 2001
+From f131be5ac9998a2eac225ca294a8282874dc8be9 Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Fri, 11 Dec 2026 02:55:02 +0800
-Subject: [PATCH] =?UTF-8?q?feat(launch):=20=E5=90=AF=E5=8A=A8=E7=94=BB?=
- =?UTF-8?q?=E9=9D=A2=E5=8F=AF=E5=85=B3=E9=97=AD=E5=8A=A8=E7=94=BB=EF=BC=8C?=
- =?UTF-8?q?=E5=86=B7=E5=90=AF=E5=8A=A8=E7=9B=B4=E6=8E=A5=E8=BF=9B=E5=85=A5?=
- =?UTF-8?q?=E7=95=8C=E9=9D=A2=20(#3168)?=
+Subject: [PATCH 09/14] =?UTF-8?q?feat(launch):=20=E5=90=AF=E5=8A=A8?=
+ =?UTF-8?q?=E7=94=BB=E9=9D=A2=E5=8F=AF=E5=85=B3=E9=97=AD=E5=8A=A8=E7=94=BB?=
+ =?UTF-8?q?=EF=BC=8C=E5=86=B7=E5=90=AF=E5=8A=A8=E7=9B=B4=E6=8E=A5=E8=BF=9B?=
+ =?UTF-8?q?=E5=85=A5=E7=95=8C=E9=9D=A2=20(#3168)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -27,10 +27,10 @@ Content-Transfer-Encoding: 8bit
  create mode 100644 app/test/settings/launch_animation_setting_test.dart
 
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index a3ba020..dc2954f 100644
+index d8c956f7c..1315898f7 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
-@@ -3788,6 +3788,8 @@
+@@ -3803,6 +3803,8 @@
    "launchSoundHint": "The video's own sound; quiet when your phone is on silent or vibrate",
    "launchReplace": "Replace picture or video",
    "launchPreview": "Preview",
@@ -39,7 +39,7 @@ index a3ba020..dc2954f 100644
    "launchFooter": "Pictures and animations up to 8 MB, videos up to 30 MB. Plays through once on a cold start; tap to skip.",
    "launchChanged": "Launch screen changed",
    "launchChangedSize": "Launch screen changed · {size}",
-@@ -3811,7 +3813,7 @@
+@@ -3826,7 +3828,7 @@
    "iconShortcutSettings": "Settings",
    "iconShortcutUnsupported": "This home screen doesn’t take shortcuts",
    "iconShortcutFailed": "Couldn’t add it. Try again later.",
@@ -49,10 +49,10 @@ index a3ba020..dc2954f 100644
    "linuxTitle": "Linux environment",
    "linuxSubtitle": "Run gh, Python, git and other command-line tools on this phone",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index 2981586..c238995 100644
+index 2154ebda8..36d7c87a2 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
-@@ -7206,6 +7206,8 @@
+@@ -7255,6 +7255,8 @@
    "launchSoundHint": "视频自带的声音，手机静音或振动时不响",
    "launchReplace": "更换图片或视频",
    "launchPreview": "预览",
@@ -61,7 +61,7 @@ index 2981586..c238995 100644
    "launchFooter": "图片、动图 8 MB 以内，视频 30 MB 以内。冷启动时完整播放一遍，轻点可跳过",
    "launchChanged": "启动画面已更换",
    "launchChangedSize": "启动画面已更换 · {size}",
-@@ -7236,7 +7238,7 @@
+@@ -7285,7 +7287,7 @@
    "iconShortcutSettings": "去设置",
    "iconShortcutUnsupported": "这个桌面不支持添加快捷方式",
    "iconShortcutFailed": "没能添加，稍后再试",
@@ -71,10 +71,10 @@ index 2981586..c238995 100644
    "linuxTitle": "Linux 环境",
    "linuxSubtitle": "在手机里运行 gh、Python、git 等命令行工具",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index 678ca22..43c0bea 100644
+index 1e5b83e50..d6da37d69 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
-@@ -22842,6 +22842,18 @@ abstract class L10n {
+@@ -22932,6 +22932,18 @@ abstract class L10n {
    /// **'预览'**
    String get launchPreview;
  
@@ -93,7 +93,7 @@ index 678ca22..43c0bea 100644
    /// No description provided for @launchFooter.
    ///
    /// In zh, this message translates to:
-@@ -22983,7 +22995,7 @@ abstract class L10n {
+@@ -23073,7 +23085,7 @@ abstract class L10n {
    /// No description provided for @searchKwLaunchScreen.
    ///
    /// In zh, this message translates to:
@@ -103,10 +103,10 @@ index 678ca22..43c0bea 100644
  
    /// No description provided for @searchKwIconShortcut.
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 77ea721..65766a3 100644
+index 425c61e0a..d5b1aee52 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
-@@ -12970,6 +12970,13 @@ class L10nEn extends L10n {
+@@ -13024,6 +13024,13 @@ class L10nEn extends L10n {
    @override
    String get launchPreview => 'Preview';
  
@@ -120,7 +120,7 @@ index 77ea721..65766a3 100644
    @override
    String get launchFooter =>
        'Pictures and animations up to 8 MB, videos up to 30 MB. Plays through once on a cold start; tap to skip.';
-@@ -13044,7 +13051,8 @@ class L10nEn extends L10n {
+@@ -13098,7 +13105,8 @@ class L10nEn extends L10n {
    String get iconShortcutFailed => 'Couldn’t add it. Try again later.';
  
    @override
@@ -131,10 +131,10 @@ index 77ea721..65766a3 100644
    @override
    String get searchKwIconShortcut => 'shortcut,custom icon,home screen picture';
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 9047513..876da91 100644
+index 7e54f6af9..db849754f 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
-@@ -12281,6 +12281,12 @@ class L10nZh extends L10n {
+@@ -12334,6 +12334,12 @@ class L10nZh extends L10n {
    @override
    String get launchPreview => '预览';
  
@@ -147,7 +147,7 @@ index 9047513..876da91 100644
    @override
    String get launchFooter => '图片、动图 8 MB 以内，视频 30 MB 以内。冷启动时完整播放一遍，轻点可跳过';
  
-@@ -12353,7 +12359,7 @@ class L10nZh extends L10n {
+@@ -12406,7 +12412,7 @@ class L10nZh extends L10n {
    String get iconShortcutFailed => '没能添加，稍后再试';
  
    @override
@@ -157,7 +157,7 @@ index 9047513..876da91 100644
    @override
    String get searchKwIconShortcut => '快捷方式,自定义图标,桌面图片,换图标';
 diff --git a/app/lib/l10n/parts/launch_en.arb b/app/lib/l10n/parts/launch_en.arb
-index 1d7892a..c2f259f 100644
+index 1d7892af9..c2f259f93 100644
 --- a/app/lib/l10n/parts/launch_en.arb
 +++ b/app/lib/l10n/parts/launch_en.arb
 @@ -15,6 +15,8 @@
@@ -178,7 +178,7 @@ index 1d7892a..c2f259f 100644
    "searchKwIconShortcut": "shortcut,custom icon,home screen picture"
  }
 diff --git a/app/lib/l10n/parts/launch_zh.arb b/app/lib/l10n/parts/launch_zh.arb
-index bf9eeef..dc08346 100644
+index bf9eeef3d..dc08346a9 100644
 --- a/app/lib/l10n/parts/launch_zh.arb
 +++ b/app/lib/l10n/parts/launch_zh.arb
 @@ -15,6 +15,8 @@
@@ -199,7 +199,7 @@ index bf9eeef..dc08346 100644
    "searchKwIconShortcut": "快捷方式,自定义图标,桌面图片,换图标"
  }
 diff --git a/app/lib/launch/launch_state.dart b/app/lib/launch/launch_state.dart
-index 618831d..8c70805 100644
+index 618831d36..8c70805a5 100644
 --- a/app/lib/launch/launch_state.dart
 +++ b/app/lib/launch/launch_state.dart
 @@ -26,7 +26,9 @@ import 'dart:ui' as ui;
@@ -298,7 +298,7 @@ index 618831d..8c70805 100644
      _leaveIfDone();
    }
 diff --git a/app/lib/state/settings_state.dart b/app/lib/state/settings_state.dart
-index 9abb9f2..f468cb4 100644
+index 9abb9f2fd..f468cb485 100644
 --- a/app/lib/state/settings_state.dart
 +++ b/app/lib/state/settings_state.dart
 @@ -24,6 +24,7 @@ class AppSettings {
@@ -371,7 +371,7 @@ index 9abb9f2..f468cb4 100644
      await _loaded;
      if (!ref.mounted) return;
 diff --git a/app/lib/ui/settings/appearance/launch_screen_section.dart b/app/lib/ui/settings/appearance/launch_screen_section.dart
-index 99f1991..8f2f58c 100644
+index 99f199134..8f2f58cb2 100644
 --- a/app/lib/ui/settings/appearance/launch_screen_section.dart
 +++ b/app/lib/ui/settings/appearance/launch_screen_section.dart
 @@ -26,6 +26,7 @@ import '../../../launch/launch_import.dart';
@@ -406,7 +406,7 @@ index 99f1991..8f2f58c 100644
    }
 diff --git a/app/test/launch/launch_animation_off_test.dart b/app/test/launch/launch_animation_off_test.dart
 new file mode 100644
-index 0000000..5151a6f
+index 000000000..5151a6f47
 --- /dev/null
 +++ b/app/test/launch/launch_animation_off_test.dart
 @@ -0,0 +1,90 @@
@@ -502,7 +502,7 @@ index 0000000..5151a6f
 +}
 diff --git a/app/test/settings/launch_animation_setting_test.dart b/app/test/settings/launch_animation_setting_test.dart
 new file mode 100644
-index 0000000..4676903
+index 000000000..467690349
 --- /dev/null
 +++ b/app/test/settings/launch_animation_setting_test.dart
 @@ -0,0 +1,64 @@

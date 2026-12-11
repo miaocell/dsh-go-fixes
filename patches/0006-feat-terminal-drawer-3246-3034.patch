@@ -1,11 +1,11 @@
-From 660fae5204f60336922bc1a302473f351b64a600 Mon Sep 17 00:00:00 2001
+From 89e3c691ba7ee9e3d78e7aaf3a1554319a63cacd Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Fri, 11 Dec 2026 00:11:46 +0800
-Subject: [PATCH] =?UTF-8?q?feat(terminal,drawer):=20=E7=BB=88=E7=AB=AF?=
- =?UTF-8?q?=E9=80=89=E5=8C=BA=E5=8D=95=E5=87=BB=E5=A4=8D=E5=88=B6=E4=B8=8E?=
- =?UTF-8?q?=E4=BA=8C=E6=AC=A1=E8=B0=83=E6=95=B4=20+=20=E5=88=A0=E9=99=A4?=
- =?UTF-8?q?=E4=BC=9A=E8=AF=9D=E5=85=A8=E9=83=A8=E7=89=88=E6=9C=AC=20(#3246?=
- =?UTF-8?q?,=20#3034)?=
+Subject: [PATCH 06/14] =?UTF-8?q?feat(terminal,drawer):=20=E7=BB=88?=
+ =?UTF-8?q?=E7=AB=AF=E9=80=89=E5=8C=BA=E5=8D=95=E5=87=BB=E5=A4=8D=E5=88=B6?=
+ =?UTF-8?q?=E4=B8=8E=E4=BA=8C=E6=AC=A1=E8=B0=83=E6=95=B4=20+=20=E5=88=A0?=
+ =?UTF-8?q?=E9=99=A4=E4=BC=9A=E8=AF=9D=E5=85=A8=E9=83=A8=E7=89=88=E6=9C=AC?=
+ =?UTF-8?q?=20(#3246,=20#3034)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -30,10 +30,10 @@ Content-Transfer-Encoding: 8bit
  12 files changed, 306 insertions(+), 22 deletions(-)
 
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index 8a16919..a3ba020 100644
+index 28a83e5ab..d8c956f7c 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
-@@ -6392,6 +6392,9 @@
+@@ -6461,6 +6461,9 @@
    "backupRestore": "Restore to current workspace",
    "backupDeleteConfirm": "Delete this local backup and its restore records? The chat on your host stays safe.",
    "shellDeletePermanently": "Delete permanently",
@@ -44,10 +44,10 @@ index 8a16919..a3ba020 100644
    "shellDeleteChecking": "Checking whether this host supports permanent deletion…",
    "shellDeleteUnsupported": "Permanent deletion isn’t supported on this host. Use Archive instead.",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index e217b8b..2981586 100644
+index 2d9861e6f..2154ebda8 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
-@@ -12433,6 +12433,16 @@
+@@ -12546,6 +12546,16 @@
    "backupRestore": "恢复到当前工作区",
    "backupDeleteConfirm": "删掉手机上这条备份及恢复记录？主机上的原对话不会受影响。",
    "shellDeletePermanently": "永久删除",
@@ -65,10 +65,10 @@ index e217b8b..2981586 100644
    "shellDeleteChecking": "正在检查此主机是否支持永久删除…",
    "shellDeleteUnsupported": "这台主机不支持永久删除，可以先用归档。",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index 9b30727..678ca22 100644
+index 64751bbe6..1e5b83e50 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
-@@ -38466,6 +38466,24 @@ abstract class L10n {
+@@ -38880,6 +38880,24 @@ abstract class L10n {
    /// **'永久删除'**
    String get shellDeletePermanently;
  
@@ -94,10 +94,10 @@ index 9b30727..678ca22 100644
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 69299f7..77ea721 100644
+index 708035cfa..425c61e0a 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
-@@ -21986,6 +21986,17 @@ class L10nEn extends L10n {
+@@ -22214,6 +22214,17 @@ class L10nEn extends L10n {
    @override
    String get shellDeletePermanently => 'Delete permanently';
  
@@ -116,10 +116,10 @@ index 69299f7..77ea721 100644
    String get shellDeleteNoUndo => 'Cannot be undone; this is not archive';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index 4c77d88..9047513 100644
+index 489d1e69d..7e54f6af9 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
-@@ -20903,6 +20903,17 @@ class L10nZh extends L10n {
+@@ -21120,6 +21120,17 @@ class L10nZh extends L10n {
    @override
    String get shellDeletePermanently => '永久删除';
  
@@ -138,7 +138,7 @@ index 4c77d88..9047513 100644
    String get shellDeleteNoUndo => '无法撤销，与归档不同';
  
 diff --git a/app/lib/l10n/parts/session_deletion_en.arb b/app/lib/l10n/parts/session_deletion_en.arb
-index 64f17cb..e52f6b9 100644
+index 64f17cbfb..e52f6b9bd 100644
 --- a/app/lib/l10n/parts/session_deletion_en.arb
 +++ b/app/lib/l10n/parts/session_deletion_en.arb
 @@ -1,5 +1,9 @@
@@ -152,7 +152,7 @@ index 64f17cb..e52f6b9 100644
    "shellDeleteChecking": "Checking whether this host supports permanent deletion…",
    "shellDeleteUnsupported": "Permanent deletion isn’t supported on this host. Use Archive instead.",
 diff --git a/app/lib/l10n/parts/session_deletion_zh.arb b/app/lib/l10n/parts/session_deletion_zh.arb
-index cda4d8b..6803213 100644
+index cda4d8b25..680321349 100644
 --- a/app/lib/l10n/parts/session_deletion_zh.arb
 +++ b/app/lib/l10n/parts/session_deletion_zh.arb
 @@ -1,5 +1,9 @@
@@ -166,7 +166,7 @@ index cda4d8b..6803213 100644
    "shellDeleteChecking": "正在检查此主机是否支持永久删除…",
    "shellDeleteUnsupported": "这台主机不支持永久删除，可以先用归档。",
 diff --git a/app/lib/ui/shell/drawer/drawer_list.dart b/app/lib/ui/shell/drawer/drawer_list.dart
-index 3ce7959..ef723ba 100644
+index 3ce795941..ef723ba7c 100644
 --- a/app/lib/ui/shell/drawer/drawer_list.dart
 +++ b/app/lib/ui/shell/drawer/drawer_list.dart
 @@ -62,6 +62,7 @@ class DrawerConversationList extends ConsumerWidget {
@@ -191,7 +191,7 @@ index 3ce7959..ef723ba 100644
            current: id == current || rowId(id) == currentGroup,
            pending: readOnly ? null : pending[id],
 diff --git a/app/lib/ui/shell/drawer/session_deletion.dart b/app/lib/ui/shell/drawer/session_deletion.dart
-index 24a0515..621b317 100644
+index 24a051511..621b3172e 100644
 --- a/app/lib/ui/shell/drawer/session_deletion.dart
 +++ b/app/lib/ui/shell/drawer/session_deletion.dart
 @@ -124,8 +124,20 @@ Future<void> deleteSessionsFlow(
@@ -262,7 +262,7 @@ index 24a0515..621b317 100644
    // same IDs while the confirmation was open.
    if (selection != null && !identical(ref.read(drawerSelectionProvider), selection)) return;
 diff --git a/app/lib/ui/terminal/terminal_screen.dart b/app/lib/ui/terminal/terminal_screen.dart
-index 975c35c..fc221fd 100644
+index 975c35cd8..fc221fd6f 100644
 --- a/app/lib/ui/terminal/terminal_screen.dart
 +++ b/app/lib/ui/terminal/terminal_screen.dart
 @@ -111,6 +111,14 @@ class TerminalScreenState extends ConsumerState<TerminalScreen> with FieldPaste<
@@ -373,7 +373,7 @@ index 975c35c..fc221fd 100644
        normalized is BufferRangeLine && normalized.begin != normalized.end
            ? BufferRangeLine(_wideBoundary(normalized.begin, start: true), _wideBoundary(normalized.end, start: false))
 diff --git a/app/test/state/drawer_delete_test.dart b/app/test/state/drawer_delete_test.dart
-index 7838fa7..e1193f1 100644
+index 7838fa76e..e1193f141 100644
 --- a/app/test/state/drawer_delete_test.dart
 +++ b/app/test/state/drawer_delete_test.dart
 @@ -6,6 +6,7 @@ import 'package:dsh_app/state/connection_state.dart';
@@ -547,7 +547,7 @@ index 7838fa7..e1193f1 100644
      tester,
    ) async {
 diff --git a/app/test/terminal/terminal_page_test.dart b/app/test/terminal/terminal_page_test.dart
-index 7911459..e39db40 100644
+index 7911459b0..e39db4042 100644
 --- a/app/test/terminal/terminal_page_test.dart
 +++ b/app/test/terminal/terminal_page_test.dart
 @@ -317,6 +317,30 @@ void main() {

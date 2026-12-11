@@ -1,7 +1,7 @@
-From 1995b98bdf24fe67008b38dfe37773711ba822e1 Mon Sep 17 00:00:00 2001
+From c9862e7f0e87d18acee753ae3def662e197ae5cb Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Wed, 9 Dec 2026 10:42:10 +0800
-Subject: [PATCH 1/5] =?UTF-8?q?fix(team):=20=E6=88=90=E5=91=98=E6=A0=8F?=
+Subject: [PATCH 01/14] =?UTF-8?q?fix(team):=20=E6=88=90=E5=91=98=E6=A0=8F?=
  =?UTF-8?q?=E6=94=B9=E4=BB=8E=E5=AD=90=E4=BB=A3=E7=90=86=E7=9B=AE=E5=BD=95?=
  =?UTF-8?q?=E6=B4=BE=E7=94=9F=EF=BC=8C=E5=9B=A2=E9=98=9F=E5=85=A5=E5=8F=A3?=
  =?UTF-8?q?=E6=8C=89=20enabled=20=E5=88=A4=E5=AE=9A?=
@@ -23,7 +23,7 @@ Lead 的 continuable 子代理（subagentCatalog），并用 enabled 决定头�
  7 files changed, 117 insertions(+), 38 deletions(-)
 
 diff --git a/app/lib/state/agents_state.dart b/app/lib/state/agents_state.dart
-index 9e099b2..16d41ad 100644
+index 9e099b223..16d41ad90 100644
 --- a/app/lib/state/agents_state.dart
 +++ b/app/lib/state/agents_state.dart
 @@ -216,7 +216,7 @@ final subagentParentProvider = Provider.autoDispose.family<SubagentParent?, Stri
@@ -172,7 +172,7 @@ index 9e099b2..16d41ad 100644
        }(),
    ]);
 diff --git a/app/lib/ui/agents/header_agents.dart b/app/lib/ui/agents/header_agents.dart
-index 55f0f13..84d407c 100644
+index 55f0f134a..84d407c77 100644
 --- a/app/lib/ui/agents/header_agents.dart
 +++ b/app/lib/ui/agents/header_agents.dart
 @@ -179,7 +179,7 @@ class HeaderAgentsKey extends StatelessWidget {
@@ -185,7 +185,7 @@ index 55f0f13..84d407c 100644
      final label = team != null
          ? (count > 0 ? l10n.botsTeamMemberCount(count) : l10n.botsAgentTeam)
 diff --git a/app/lib/ui/agents/team_page.dart b/app/lib/ui/agents/team_page.dart
-index f7cb25c..f4bbade 100644
+index f7cb25c25..f4bbadefa 100644
 --- a/app/lib/ui/agents/team_page.dart
 +++ b/app/lib/ui/agents/team_page.dart
 @@ -91,15 +91,18 @@ class _TeamPageState extends ConsumerState<TeamPage> {
@@ -259,7 +259,7 @@ index f7cb25c..f4bbade 100644
      final running = members.where((m) => m.running).length;
      final done = team.tasks.where((t) => t.status == 'completed').length;
 diff --git a/app/test/agents/agents_state_test.dart b/app/test/agents/agents_state_test.dart
-index 9de7875..5c6ba38 100644
+index 9de787589..5c6ba382f 100644
 --- a/app/test/agents/agents_state_test.dart
 +++ b/app/test/agents/agents_state_test.dart
 @@ -108,6 +108,14 @@ void main() {
@@ -287,7 +287,7 @@ index 9de7875..5c6ba38 100644
        expect(members[2].running, isTrue);
        expect(members[2].stateLabel, '运行中');
 diff --git a/app/test/agents/support.dart b/app/test/agents/support.dart
-index d2613df..e4390dd 100644
+index d2613dfdf..e4390dde1 100644
 --- a/app/test/agents/support.dart
 +++ b/app/test/agents/support.dart
 @@ -40,7 +40,7 @@ int _ms(DateTime t) => t.millisecondsSinceEpoch;
@@ -332,7 +332,7 @@ index d2613df..e4390dd 100644
      ),
      _summary(
 diff --git a/packages/dsh_client/lib/src/agents_api.dart b/packages/dsh_client/lib/src/agents_api.dart
-index a7aa9d5..c577af8 100644
+index a7aa9d5f6..c577af876 100644
 --- a/packages/dsh_client/lib/src/agents_api.dart
 +++ b/packages/dsh_client/lib/src/agents_api.dart
 @@ -52,17 +52,19 @@ enum SubagentMode {
@@ -399,7 +399,7 @@ index a7aa9d5..c577af8 100644
    final List<TeamTask> tasks;
  
 diff --git a/packages/dsh_client/test/agents_api_test.dart b/packages/dsh_client/test/agents_api_test.dart
-index ee90547..2df1f7f 100644
+index ee9054766..2df1f7f0e 100644
 --- a/packages/dsh_client/test/agents_api_test.dart
 +++ b/packages/dsh_client/test/agents_api_test.dart
 @@ -65,7 +65,7 @@ List<Object?> _list() => [

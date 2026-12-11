@@ -1,7 +1,7 @@
-From 6f444b3513f7353073acedd82e42204ba34ee4f3 Mon Sep 17 00:00:00 2001
+From 9cf4b806767efbe43656a682e5f019a0f3dadc24 Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Fri, 11 Dec 2026 04:29:17 +0800
-Subject: [PATCH] =?UTF-8?q?feat(ui=5Fconfig):=20ui.json=20=E6=8C=89?=
+Subject: [PATCH 13/14] =?UTF-8?q?feat(ui=5Fconfig):=20ui.json=20=E6=8C=89?=
  =?UTF-8?q?=E6=8F=92=E4=BB=B6=20id=20=E9=85=8D=E6=98=BE=E9=9A=90/=E9=A1=BA?=
  =?UTF-8?q?=E5=BA=8F/=E5=B0=BA=E5=AF=B8=E6=A1=A3=20(#3179)?=
 MIME-Version: 1.0
@@ -26,10 +26,10 @@ Content-Transfer-Encoding: 8bit
  create mode 100644 app/test/ui_config/plugin_controls_test.dart
 
 diff --git a/app/lib/l10n/app_en.arb b/app/lib/l10n/app_en.arb
-index 6250dd1..dbb41ef 100644
+index d2185faa0..e71a7b9b5 100644
 --- a/app/lib/l10n/app_en.arb
 +++ b/app/lib/l10n/app_en.arb
-@@ -6653,6 +6653,9 @@
+@@ -6729,6 +6729,9 @@
    "shellConfigNotArray": "Expected an array",
    "shellConfigNotString": "Expected a string",
    "shellConfigNotBool": "Expected true or false",
@@ -40,10 +40,10 @@ index 6250dd1..dbb41ef 100644
    "shellConfigUnknownKey": "Unknown key, ignored",
    "shellConfigDuplicateKey": "Duplicate key, only the last one applies",
 diff --git a/app/lib/l10n/app_zh.arb b/app/lib/l10n/app_zh.arb
-index d2d184a..16e0089 100644
+index 1c97ab3c7..9cba1bb39 100644
 --- a/app/lib/l10n/app_zh.arb
 +++ b/app/lib/l10n/app_zh.arb
-@@ -12957,6 +12957,9 @@
+@@ -13084,6 +13084,9 @@
    "shellConfigNotArray": "应该是数组",
    "shellConfigNotString": "应该是字符串",
    "shellConfigNotBool": "应该是 true 或 false",
@@ -54,10 +54,10 @@ index d2d184a..16e0089 100644
    "shellConfigUnknownKey": "未知的键，已忽略",
    "shellConfigDuplicateKey": "重复的键，只认最后一个",
 diff --git a/app/lib/l10n/gen/app_localizations.dart b/app/lib/l10n/gen/app_localizations.dart
-index 03bb11a..7b348cd 100644
+index ce43979d9..69c81b376 100644
 --- a/app/lib/l10n/gen/app_localizations.dart
 +++ b/app/lib/l10n/gen/app_localizations.dart
-@@ -40032,6 +40032,24 @@ abstract class L10n {
+@@ -40488,6 +40488,24 @@ abstract class L10n {
    /// **'应该是 true 或 false'**
    String get shellConfigNotBool;
  
@@ -83,10 +83,10 @@ index 03bb11a..7b348cd 100644
    ///
    /// In zh, this message translates to:
 diff --git a/app/lib/l10n/gen/app_localizations_en.dart b/app/lib/l10n/gen/app_localizations_en.dart
-index 98a24f6..ecde874 100644
+index 01bbfba12..3c3cf739d 100644
 --- a/app/lib/l10n/gen/app_localizations_en.dart
 +++ b/app/lib/l10n/gen/app_localizations_en.dart
-@@ -22925,6 +22925,15 @@ class L10nEn extends L10n {
+@@ -23177,6 +23177,15 @@ class L10nEn extends L10n {
    @override
    String get shellConfigNotBool => 'Expected true or false';
  
@@ -103,10 +103,10 @@ index 98a24f6..ecde874 100644
    String get shellConfigEmpty => 'Can’t be empty';
  
 diff --git a/app/lib/l10n/gen/app_localizations_zh.dart b/app/lib/l10n/gen/app_localizations_zh.dart
-index eaa43aa..db475b7 100644
+index 0cdb282e7..d4cfa3241 100644
 --- a/app/lib/l10n/gen/app_localizations_zh.dart
 +++ b/app/lib/l10n/gen/app_localizations_zh.dart
-@@ -21757,6 +21757,15 @@ class L10nZh extends L10n {
+@@ -21997,6 +21997,15 @@ class L10nZh extends L10n {
    @override
    String get shellConfigNotBool => '应该是 true 或 false';
  
@@ -123,10 +123,10 @@ index eaa43aa..db475b7 100644
    String get shellConfigEmpty => '不能为空';
  
 diff --git a/app/lib/l10n/parts/shell_en.arb b/app/lib/l10n/parts/shell_en.arb
-index 25f174f..c738230 100644
+index 32f8d3c54..1bf9cd07d 100644
 --- a/app/lib/l10n/parts/shell_en.arb
 +++ b/app/lib/l10n/parts/shell_en.arb
-@@ -193,6 +193,9 @@
+@@ -200,6 +200,9 @@
    "shellConfigNotArray": "Expected an array",
    "shellConfigNotString": "Expected a string",
    "shellConfigNotBool": "Expected true or false",
@@ -137,10 +137,10 @@ index 25f174f..c738230 100644
    "shellConfigUnknownKey": "Unknown key, ignored",
    "shellConfigDuplicateKey": "Duplicate key, only the last one applies",
 diff --git a/app/lib/l10n/parts/shell_zh.arb b/app/lib/l10n/parts/shell_zh.arb
-index 62c125e..28a7470 100644
+index 9450a10a3..5503bd696 100644
 --- a/app/lib/l10n/parts/shell_zh.arb
 +++ b/app/lib/l10n/parts/shell_zh.arb
-@@ -404,6 +404,9 @@
+@@ -418,6 +418,9 @@
    "shellConfigNotArray": "应该是数组",
    "shellConfigNotString": "应该是字符串",
    "shellConfigNotBool": "应该是 true 或 false",
@@ -151,7 +151,7 @@ index 62c125e..28a7470 100644
    "shellConfigUnknownKey": "未知的键，已忽略",
    "shellConfigDuplicateKey": "重复的键，只认最后一个",
 diff --git a/app/lib/ui_config/ui_config_model.dart b/app/lib/ui_config/ui_config_model.dart
-index 018d3da..e6e0585 100644
+index 018d3da72..e6e058517 100644
 --- a/app/lib/ui_config/ui_config_model.dart
 +++ b/app/lib/ui_config/ui_config_model.dart
 @@ -228,6 +228,44 @@ enum UiPetPosition {
@@ -262,7 +262,7 @@ index 018d3da..e6e0585 100644
          for (final MapEntry(:key, :value) in entries.entries)
            if (keep(key)) key: value,
 diff --git a/app/lib/ui_config/ui_config_parser.dart b/app/lib/ui_config/ui_config_parser.dart
-index a6cc807..b6fb06c 100644
+index a6cc807af..b6fb06c03 100644
 --- a/app/lib/ui_config/ui_config_parser.dart
 +++ b/app/lib/ui_config/ui_config_parser.dart
 @@ -27,6 +27,9 @@ abstract final class UiMessages {
@@ -408,7 +408,7 @@ index a6cc807..b6fb06c 100644
 +  }
  }
 diff --git a/app/lib/ui_config/ui_config_schema.dart b/app/lib/ui_config/ui_config_schema.dart
-index 8efa213..dc66e77 100644
+index 8efa213a5..dc66e77cf 100644
 --- a/app/lib/ui_config/ui_config_schema.dart
 +++ b/app/lib/ui_config/ui_config_schema.dart
 @@ -116,6 +116,12 @@ abstract final class UiSchema {
@@ -426,7 +426,7 @@ index 8efa213..dc66e77 100644
    static const actionTypes = ['send', 'open', 'command', 'link'];
 diff --git a/app/test/ui_config/plugin_controls_test.dart b/app/test/ui_config/plugin_controls_test.dart
 new file mode 100644
-index 0000000..73cd224
+index 000000000..73cd22404
 --- /dev/null
 +++ b/app/test/ui_config/plugin_controls_test.dart
 @@ -0,0 +1,155 @@
@@ -586,7 +586,7 @@ index 0000000..73cd224
 +  });
 +}
 diff --git a/app/test/ui_config/schema_sync_test.dart b/app/test/ui_config/schema_sync_test.dart
-index 766b89d..7403627 100644
+index 766b89deb..740362779 100644
 --- a/app/test/ui_config/schema_sync_test.dart
 +++ b/app/test/ui_config/schema_sync_test.dart
 @@ -113,7 +113,9 @@ void main() {

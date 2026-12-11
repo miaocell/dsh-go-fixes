@@ -1,10 +1,10 @@
-From af3f9e4a65b3f98baf949c391d51f426d382f9e3 Mon Sep 17 00:00:00 2001
+From ae87dc7ca94944bcac4e1f21f8c1cbe894c915c5 Mon Sep 17 00:00:00 2001
 From: miao <18757758186@163.com>
 Date: Fri, 11 Dec 2026 04:40:16 +0800
-Subject: [PATCH] =?UTF-8?q?feat(plugins):=20=E6=8F=92=E4=BB=B6=E8=83=B6?=
- =?UTF-8?q?=E5=9B=8A/=E6=8C=89=E9=92=AE/=E7=8A=B6=E6=80=81=E6=9D=A1?=
- =?UTF-8?q?=E6=8C=89=20ui.json=20=E6=98=BE=E9=9A=90=E6=8E=92=E5=BA=8F?=
- =?UTF-8?q?=E4=B8=8E=E5=B0=BA=E5=AF=B8=E6=A1=A3=20(#3179)?=
+Subject: [PATCH 14/14] =?UTF-8?q?feat(plugins):=20=E6=8F=92=E4=BB=B6?=
+ =?UTF-8?q?=E8=83=B6=E5=9B=8A/=E6=8C=89=E9=92=AE/=E7=8A=B6=E6=80=81?=
+ =?UTF-8?q?=E6=9D=A1=E6=8C=89=20ui.json=20=E6=98=BE=E9=9A=90=E6=8E=92?=
+ =?UTF-8?q?=E5=BA=8F=E4=B8=8E=E5=B0=BA=E5=AF=B8=E6=A1=A3=20(#3179)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -23,10 +23,10 @@ Content-Transfer-Encoding: 8bit
  create mode 100644 app/test/plugins/native/plugin_ui_config_test.dart
 
 diff --git a/app/lib/ui/plugins/native/composer_capsules.dart b/app/lib/ui/plugins/native/composer_capsules.dart
-index 7643c71..c5da1bc 100644
+index c026d0ddd..bd7b61951 100644
 --- a/app/lib/ui/plugins/native/composer_capsules.dart
 +++ b/app/lib/ui/plugins/native/composer_capsules.dart
-@@ -10,6 +10,7 @@
+@@ -9,6 +9,7 @@
  // while the capsules scroll: one row above the composer, not two.
  
  import 'dart:async';
@@ -34,7 +34,7 @@ index 7643c71..c5da1bc 100644
  
  import 'package:dsh_client/dsh_client.dart' show DshGoScope;
  import 'package:flutter/material.dart';
-@@ -27,12 +28,21 @@ import '../../theme/app_icons.dart';
+@@ -26,12 +27,21 @@ import '../../theme/app_icons.dart';
  import '../../theme/theme.dart';
  import 'chat_plugins_sheet.dart';
  import 'native_taps.dart';
@@ -57,7 +57,7 @@ index 7643c71..c5da1bc 100644
  
    /// Stable across rebuilds (`ui:2`, `<package>#<id>`).
    final String id;
-@@ -46,9 +56,13 @@ class CapsuleItem {
+@@ -45,9 +55,13 @@ class CapsuleItem {
    /// that never waits.
    final String? busyKey;
    final VoidCallback onTap;
@@ -72,7 +72,7 @@ index 7643c71..c5da1bc 100644
  abstract final class CapsuleMetrics {
    static const height = 34.0;
  
-@@ -62,6 +76,30 @@ abstract final class CapsuleMetrics {
+@@ -61,6 +75,30 @@ abstract final class CapsuleMetrics {
  
    /// Between the row and the composer (the banners' rhythm).
    static const below = 8.0;
@@ -103,7 +103,7 @@ index 7643c71..c5da1bc 100644
  }
  
  /// A glass capsule: an optional icon and a label, the same air left and
-@@ -79,7 +117,13 @@ class ComposerCapsule extends ConsumerWidget {
+@@ -78,7 +116,13 @@ class ComposerCapsule extends ConsumerWidget {
    Widget build(BuildContext context, WidgetRef ref) {
      final theme = Theme.of(context);
      final colors = theme.colorScheme;
@@ -118,7 +118,7 @@ index 7643c71..c5da1bc 100644
      final source = item.source;
      final key = item.busyKey;
      final work = key == null ? null : ref.watch(nativeWorkOfProvider(key));
-@@ -107,7 +151,7 @@ class ComposerCapsule extends ConsumerWidget {
+@@ -106,7 +150,7 @@ class ComposerCapsule extends ConsumerWidget {
              : null,
          onTap: busy ? cancel : item.onTap,
          child: SizedBox(
@@ -127,7 +127,7 @@ index 7643c71..c5da1bc 100644
            child: Stack(
              alignment: Alignment.center,
              children: [
-@@ -115,12 +159,12 @@ class ComposerCapsule extends ConsumerWidget {
+@@ -114,12 +158,12 @@ class ComposerCapsule extends ConsumerWidget {
                  opacity: busy ? 0 : 1,
                  duration: duration,
                  child: Padding(
@@ -142,7 +142,7 @@ index 7643c71..c5da1bc 100644
                          const SizedBox(width: CapsuleMetrics.iconGap),
                        ],
                        Text(item.label, maxLines: 1, softWrap: false, style: style),
-@@ -172,19 +216,22 @@ class ComposerCapsuleRow extends StatelessWidget {
+@@ -171,19 +215,22 @@ class ComposerCapsuleRow extends StatelessWidget {
    @override
    Widget build(BuildContext context) {
      final leading = this.leading;
@@ -168,7 +168,7 @@ index 7643c71..c5da1bc 100644
                    ],
                  ],
                ),
-@@ -192,13 +239,13 @@ class ComposerCapsuleRow extends StatelessWidget {
+@@ -191,13 +238,13 @@ class ComposerCapsuleRow extends StatelessWidget {
      );
    }
  
@@ -185,7 +185,7 @@ index 7643c71..c5da1bc 100644
        child: BackdropGroup(
          child: HorizontalEdgeFade(
            child: SingleChildScrollView(
-@@ -234,7 +281,19 @@ List<CapsuleItem> composerCapsules(
+@@ -233,7 +280,19 @@ List<CapsuleItem> composerCapsules(
      if (q.action is UiCommandAction && sessionId == null) continue;
      items.add(CapsuleItem(id: 'ui:$i', label: q.label, onTap: () => unawaited(runUiAction(context, ref, q.action))));
    }
@@ -206,7 +206,7 @@ index 7643c71..c5da1bc 100644
      if (items.length >= NativeLimits.capsulesTotal) break;
      items.add(
        CapsuleItem(
-@@ -243,6 +302,7 @@ List<CapsuleItem> composerCapsules(
+@@ -242,6 +301,7 @@ List<CapsuleItem> composerCapsules(
          icon: a.icon,
          source: ref.read(nativePluginTitleProvider(a.package)),
          busyKey: a.effects.isEmpty ? nativeControlKey(a.package, a.surface, a.id) : null,
@@ -215,10 +215,10 @@ index 7643c71..c5da1bc 100644
        ),
      );
 diff --git a/app/lib/ui/plugins/native/composer_strip.dart b/app/lib/ui/plugins/native/composer_strip.dart
-index 7f01f62..58cb3c4 100644
+index e4a9bb765..4e17f665d 100644
 --- a/app/lib/ui/plugins/native/composer_strip.dart
 +++ b/app/lib/ui/plugins/native/composer_strip.dart
-@@ -16,15 +16,19 @@ import '../../../plugins/native/native_state.dart';
+@@ -15,15 +15,19 @@ import '../../../plugins/native/native_state.dart';
  import '../../../plugins/native/native_surface.dart';
  import '../../../state/android_features.dart';
  import '../../../state/plugins_state.dart';
@@ -239,7 +239,7 @@ index 7f01f62..58cb3c4 100644
  abstract final class StripMetrics {
    /// The activity strip's height.
    static const height = 36.0;
-@@ -46,6 +50,24 @@ abstract final class StripMetrics {
+@@ -45,6 +49,24 @@ abstract final class StripMetrics {
  
    /// Lines subscribed at once (the rest wait their turn).
    static const live = 4;
@@ -264,7 +264,7 @@ index 7f01f62..58cb3c4 100644
  }
  
  /// The status line itself: the plugin's icon and its line.
-@@ -59,6 +81,7 @@ class ComposerStrip extends ConsumerWidget {
+@@ -58,6 +80,7 @@ class ComposerStrip extends ConsumerWidget {
      this.avatar,
      this.tone,
      this.onTap,
@@ -272,7 +272,7 @@ index 7f01f62..58cb3c4 100644
    });
  
    final String package;
-@@ -78,12 +101,17 @@ class ComposerStrip extends ConsumerWidget {
+@@ -77,12 +100,17 @@ class ComposerStrip extends ConsumerWidget {
    final String? tone;
    final VoidCallback? onTap;
  
@@ -290,7 +290,7 @@ index 7f01f62..58cb3c4 100644
      return Semantics(
        button: onTap != null,
        label: '$title $text',
-@@ -97,17 +125,17 @@ class ComposerStrip extends ConsumerWidget {
+@@ -96,17 +124,17 @@ class ComposerStrip extends ConsumerWidget {
              : null,
          onTap: onTap,
          child: SizedBox(
@@ -313,7 +313,7 @@ index 7f01f62..58cb3c4 100644
                  ),
                  const SizedBox(width: StripMetrics.iconGap),
                  Expanded(
-@@ -122,7 +150,11 @@ class ComposerStrip extends ConsumerWidget {
+@@ -121,7 +149,11 @@ class ComposerStrip extends ConsumerWidget {
                        softWrap: false,
                        overflow: TextOverflow.ellipsis,
                        style: AppType.tabular(
@@ -326,7 +326,7 @@ index 7f01f62..58cb3c4 100644
                        ),
                      ),
                    ),
-@@ -248,7 +280,18 @@ class _ComposerStripSlotState extends ConsumerState<ComposerStripSlot> with Widg
+@@ -247,7 +279,18 @@ class _ComposerStripSlotState extends ConsumerState<ComposerStripSlot> with Widg
  
    @override
    Widget build(BuildContext context) {
@@ -346,7 +346,7 @@ index 7f01f62..58cb3c4 100644
      final scope = DshGoScope(sessionId: widget.sessionId);
      // Every line is live (one subscription each); the ones with something
      // to say take turns.
-@@ -296,6 +339,7 @@ class _ComposerStripSlotState extends ConsumerState<ComposerStripSlot> with Widg
+@@ -295,6 +338,7 @@ class _ComposerStripSlotState extends ConsumerState<ComposerStripSlot> with Widg
                avatar: bundle?.meta?.icon,
                tone: last.tone,
                text: last.text,
@@ -355,10 +355,10 @@ index 7f01f62..58cb3c4 100644
              ),
            ),
 diff --git a/app/lib/ui/plugins/native/message_plugin_menu.dart b/app/lib/ui/plugins/native/message_plugin_menu.dart
-index 6b78189..1cd039c 100644
+index 15729c8c0..9dff8192b 100644
 --- a/app/lib/ui/plugins/native/message_plugin_menu.dart
 +++ b/app/lib/ui/plugins/native/message_plugin_menu.dart
-@@ -10,24 +10,34 @@ import 'package:flutter/widgets.dart';
+@@ -9,24 +9,34 @@ import 'package:flutter/widgets.dart';
  
  import '../../../plugins/native/native_state.dart';
  import '../../../state/chat_state.dart';
@@ -398,7 +398,7 @@ index 6b78189..1cd039c 100644
          items: [
 diff --git a/app/lib/ui/plugins/native/plugin_ui_config.dart b/app/lib/ui/plugins/native/plugin_ui_config.dart
 new file mode 100644
-index 0000000..cdf77dd
+index 000000000..cdf77dd1a
 --- /dev/null
 +++ b/app/lib/ui/plugins/native/plugin_ui_config.dart
 @@ -0,0 +1,53 @@
@@ -457,7 +457,7 @@ index 0000000..cdf77dd
 +}
 diff --git a/app/test/plugins/native/message_menu_plugin_controls_test.dart b/app/test/plugins/native/message_menu_plugin_controls_test.dart
 new file mode 100644
-index 0000000..5f2029c
+index 000000000..5f2029cbf
 --- /dev/null
 +++ b/app/test/plugins/native/message_menu_plugin_controls_test.dart
 @@ -0,0 +1,112 @@
@@ -575,7 +575,7 @@ index 0000000..5f2029c
 +}
 diff --git a/app/test/plugins/native/plugin_ui_config_test.dart b/app/test/plugins/native/plugin_ui_config_test.dart
 new file mode 100644
-index 0000000..a59b5b8
+index 000000000..a59b5b8df
 --- /dev/null
 +++ b/app/test/plugins/native/plugin_ui_config_test.dart
 @@ -0,0 +1,293 @@
